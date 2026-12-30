@@ -672,22 +672,32 @@ enum MenuPage {
     Dedication,
     Rules,
     TopTen,
+    WorldTen,
 }
 
-/// The dedication comes first and stays long enough to read, then the rules
-/// and the top ten; round again. `menu_t` counts from when the menu came up.
-fn menu_page(menu_t: f32) -> MenuPage {
+/// The dedication comes first and stays long enough to read, then the rules,
+/// the top ten and (online) the world top ten; round again. `menu_t` counts
+/// from when the menu came up.
+fn menu_page(menu_t: f32, online: bool) -> MenuPage {
     const DEDICATION_S: f32 = 14.0;
     const PAGE_S: f32 = 8.0;
-    let c = menu_t % (DEDICATION_S + 2.0 * PAGE_S);
+    let pages = if online { 3.0 } else { 2.0 };
+    let c = menu_t % (DEDICATION_S + pages * PAGE_S);
     if c < DEDICATION_S {
         MenuPage::Dedication
     } else if c < DEDICATION_S + PAGE_S {
         MenuPage::Rules
-    } else {
+    } else if c < DEDICATION_S + 2.0 * PAGE_S {
         MenuPage::TopTen
+    } else {
+        MenuPage::WorldTen
     }
 }
+
+/// Tap here (or press Tab) while typing a handle: world board or lab only.
+pub(crate) const PUBLIC_TOGGLE: Rect = Rect { x: W / 2.0 - 300.0, y: 494.0, w: 600.0, h: 26.0 };
+/// Tap here (or press Tab) after a game: show the other board.
+pub(crate) const BOARD_TOGGLE: Rect = Rect { x: W / 2.0 - 250.0, y: 220.0, w: 500.0, h: 26.0 };
 
 /// What a parade sprinter can carry.
 #[derive(Clone, Copy)]
@@ -755,7 +765,7 @@ pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
         "Infected machines spread over the coax. Lose the whole lab and it's over.",
     ];
     // Attract mode: the dedication, the rules and the top ten take turns.
-    let page = menu_page(menu_t);
+    let page = menu_page(menu_t, g.world.is_some());
     if page == MenuPage::Rules {
         for (i, l) in lines.iter().enumerate() {
             text_c(l, W / 2.0, 330.0 + i as f32 * 24.0, 18, Color::new(0.7, 0.72, 0.76, 1.0));
@@ -767,8 +777,15 @@ pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
             text_c(l, W / 2.0, 352.0 + i as f32 * 23.0, 18, c);
         }
     } else {
-        text_c("Top ten sysadmins", W / 2.0, 322.0, 20, TUX_ORANGE);
-        for (i, e) in g.scores.entries.iter().enumerate() {
+        let (title, board) = match (&page, &g.world) {
+            (MenuPage::WorldTen, Some(w)) => ("World top ten", w),
+            _ => ("Top ten sysadmins", &g.scores),
+        };
+        text_c(title, W / 2.0, 322.0, 20, TUX_ORANGE);
+        if board.entries.is_empty() {
+            text_c("Empty so far. Your name could be here.", W / 2.0, 372.0, 19, Color::new(0.75, 0.77, 0.8, 1.0));
+        }
+        for (i, e) in board.entries.iter().enumerate() {
             let (col, row) = (i / 5, i % 5);
             let x = W / 2.0 - 330.0 + col as f32 * 350.0;
             let y = 350.0 + row as f32 * 22.0;
@@ -862,19 +879,54 @@ pub(crate) fn draw_game_over(g: &Game, t: f32) {
     text_c("The whole lab runs Linux now.", W / 2.0, 183.0, 28, TUX_ORANGE);
     text_c(&format!("Final score {}  -  level {}", g.score, g.level), W / 2.0, 210.0, 22, WHITE);
 
+    let rows_of = |t: &scores::Table| -> Vec<(String, u32, u32)> { t.entries.iter().map(|e| (e.name.clone(), e.score, e.level)).collect() };
+    let hint = Color::new(0.7, 0.72, 0.76, 1.0);
     if let Some(name) = &g.entry {
-        // Show where the new score will land, with the handle being typed.
-        let mut rows: Vec<(String, u32, u32)> = g.scores.entries.iter().map(|e| (e.name.clone(), e.score, e.level)).collect();
-        let at = rows.iter().position(|r| g.score > r.1).unwrap_or(rows.len());
-        let caret = if (t * 3.0) as i32 % 2 == 0 { "_" } else { " " };
-        rows.insert(at, (format!("{name}{caret}"), g.score, g.level));
-        rows.truncate(scores::SLOTS);
-        text_c("Top ten! Type your handle and press Enter.", W / 2.0, 236.0, 20, Color::new(1.0, 0.85, 0.3, 1.0));
-        draw_score_table(&rows, Some(at), 256.0, t);
+        // Show where the new score will land, with the handle being typed:
+        // on the world board if it goes there, else on the lab's.
+        let world = g.world_qualifies();
+        let mut rows = match (&g.world, world) {
+            (Some(w), true) => rows_of(w),
+            _ => rows_of(&g.scores),
+        };
+        let gold = Color::new(1.0, 0.85, 0.3, 1.0);
+        if world || g.scores.qualifies(g.score) {
+            let at = rows.iter().position(|r| g.score > r.1).unwrap_or(rows.len());
+            let caret = if (t * 3.0) as i32 % 2 == 0 { "_" } else { " " };
+            rows.insert(at, (format!("{name}{caret}"), g.score, g.level));
+            rows.truncate(scores::SLOTS);
+            let title = if world { "World top ten! Type your handle and press Enter." } else { "Top ten! Type your handle and press Enter." };
+            text_c(title, W / 2.0, 236.0, 20, gold);
+            draw_score_table(&rows, Some(at), 256.0, t);
+        } else {
+            // Lab only was picked, and the score is short of the lab's board.
+            text_c("Not enough for the lab's top ten this time. Enter to go on.", W / 2.0, 236.0, 20, gold);
+            draw_score_table(&rows, None, 256.0, t);
+        }
+        if g.world.is_some() {
+            let line = if g.public {
+                "Goes on the public world top ten  ·  Tab or tap here: lab only"
+            } else {
+                "Lab only  ·  Tab or tap here to put it on the world top ten"
+            };
+            text_c(line, W / 2.0, 512.0, 18, hint);
+        }
     } else {
-        let rows: Vec<(String, u32, u32)> = g.scores.entries.iter().map(|e| (e.name.clone(), e.score, e.level)).collect();
-        text_c("Top ten sysadmins", W / 2.0, 236.0, 20, GRAY);
-        draw_score_table(&rows, g.rank, 256.0, t);
+        let (title, rows, mark) = match &g.world {
+            Some(w) if g.board_world => {
+                let mark = if g.world_wait { None } else { g.world_rank };
+                ("World top ten  ·  Tab: the lab's", rows_of(w), mark)
+            }
+            Some(_) => ("Top ten sysadmins  ·  Tab: the world's", rows_of(&g.scores), g.rank),
+            None => ("Top ten sysadmins", rows_of(&g.scores), g.rank),
+        };
+        text_c(title, W / 2.0, 236.0, 20, GRAY);
+        draw_score_table(&rows, mark, 256.0, t);
+        if g.world_wait {
+            text_c("Sending your score to the world top ten...", W / 2.0, 484.0, 18, hint);
+        } else if let Some(note) = g.world_note {
+            text_c(note, W / 2.0, 484.0, 18, Color::new(1.0, 0.72, 0.35, 1.0));
+        }
         if t > 1.0 {
             text_c("Click to play again", W / 2.0, 510.0, 28, Color::new(1.0, 0.85, 0.3, 1.0));
         }
@@ -911,10 +963,13 @@ mod tests {
 
     #[test]
     fn the_menu_opens_on_the_dedication_and_holds_it() {
-        assert_eq!(menu_page(0.0), MenuPage::Dedication);
-        assert_eq!(menu_page(13.9), MenuPage::Dedication);
-        assert_eq!(menu_page(14.1), MenuPage::Rules);
-        assert_eq!(menu_page(22.1), MenuPage::TopTen);
-        assert_eq!(menu_page(30.1), MenuPage::Dedication);
+        assert_eq!(menu_page(0.0, false), MenuPage::Dedication);
+        assert_eq!(menu_page(13.9, false), MenuPage::Dedication);
+        assert_eq!(menu_page(14.1, false), MenuPage::Rules);
+        assert_eq!(menu_page(22.1, false), MenuPage::TopTen);
+        assert_eq!(menu_page(30.1, false), MenuPage::Dedication);
+        // Online, the world top ten follows the lab's.
+        assert_eq!(menu_page(30.1, true), MenuPage::WorldTen);
+        assert_eq!(menu_page(38.1, true), MenuPage::Dedication);
     }
 }

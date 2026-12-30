@@ -5,3 +5,4 @@
 !deploy/avatars.conf
 !dist/web
 !dist/avatars
+!dist/server

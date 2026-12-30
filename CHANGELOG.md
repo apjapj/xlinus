@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.19.0 (2026-12-30)
+
+A world top ten on xlinus.slonik.vip.
+
+- New score server in `server/` (Rust, axum): `GET /api/top`, `POST /api/run`,
+  `POST /api/score`, behind the game's nginx at `/api/`. Data is one JSON file in
+  a volume; the admin page (rude names hashed out, renamed, hidden, deleted; the
+  word list edited) listens on a separate port meant for the LAN only, with Basic
+  auth and a form token. `xlinus-scores admin ...` does the same from a shell.
+- Rude handles: the character rules as before, then a word filter that reads
+  digits as letters and squeezes repeats; a hit shows as `#####`. The starter word
+  list is kept out of the repository (`XS_SEED` in `scripts/build-server.sh`).
+- Fake scores: one score per signed run token, a minimum game length per level
+  and a ceiling per level (`src/limits.rs`, shared with the server and checked
+  against the game's rules in its tests), rate limits in the server and nginx.
+- The game: the menu shows the world top ten after the lab's; a score that makes
+  it asks for a handle, with Tab (or a tap) to keep it in the lab only; after a
+  game Tab switches boards. If the server can't be reached, or the game runs
+  anywhere else, only the lab's board is used, as before.
+- Handle rules moved to `src/handle.rs`; the game's wave size and spawn pace come
+  from `src/limits.rs`, so the server's limits follow the game.
+- Privacy: no IP address, cookie or account is stored; each score carries a
+  sender tag that changes daily, for rate limits. See server/README.md.
+
 ## 0.18.8 (2026-12-30)
 
 - README art: the menu shot shows the parade as it is now, with the

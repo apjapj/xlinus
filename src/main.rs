@@ -10,7 +10,12 @@
 mod audio;
 mod bbs;
 mod game;
+#[allow(dead_code)] // shared with the score server (server/), which uses the rest
+mod handle;
+#[allow(dead_code)] // the server checks scores; the game's tests check the limits
+mod limits;
 mod music;
+mod net;
 mod render;
 mod scores;
 mod sprites;
@@ -20,7 +25,7 @@ use macroquad::prelude::*;
 use crate::audio::load_sounds;
 use crate::game::{Game, H, Screen, W};
 use crate::music::Track;
-use crate::render::{draw_game_over, draw_level_done, draw_menu, draw_world, overlay, text_c};
+use crate::render::{draw_game_over, draw_level_done, draw_menu, draw_world, overlay, text_c, BOARD_TOGGLE, PUBLIC_TOGGLE};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -58,6 +63,8 @@ async fn main() {
     let mut g = Game::new(None);
     g.screen = Screen::Boot;
     g.scores = scores::Table::load();
+    // The world top ten, on the web where a score server answers.
+    net::send("top");
     let top = g.scores.entries.first().map(|e| format!("{}, {} points (level {})", e.name, e.score, e.level));
     let mut bbs = bbs::Bbs::new(top.as_deref().unwrap_or("nobody yet"));
     let mut sounds_loaded = false;
@@ -79,6 +86,9 @@ async fn main() {
         t += dt;
         let mouse = world_mouse();
         let click = is_mouse_button_pressed(MouseButton::Left);
+        while let Some(reply) = net::poll().as_deref().and_then(net::parse) {
+            g.on_net(reply);
+        }
 
         // Typing a handle: letters go to the name, not to the shortcuts.
         let typing = g.entry.is_some();
@@ -149,6 +159,9 @@ async fn main() {
                         sounds_loaded = true;
                     }
                     g.start_game();
+                    if g.world.is_some() {
+                        net::send("run");
+                    }
                     if let Some(m) = &mut bgm {
                         m.play(Track::for_level(g.level));
                     }
@@ -184,6 +197,7 @@ async fn main() {
             }
             Screen::GameOver(ref mut gt) => {
                 *gt += dt;
+                let gt = *gt;
                 // Quiet for the obituary; the next game starts the loop from the top.
                 if let Some(m) = &mut bgm {
                     m.stop();
@@ -197,15 +211,22 @@ async fn main() {
                     if is_key_pressed(KeyCode::Backspace) {
                         name.pop();
                     }
-                    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) || (click && *gt > 1.0) {
-                        let name = g.entry.take().unwrap_or_default();
-                        g.rank = g.scores.insert(&name, g.score, g.level);
+                    let online = g.world.is_some();
+                    if online && (is_key_pressed(KeyCode::Tab) || (click && PUBLIC_TOGGLE.contains(mouse))) {
+                        g.public = !g.public;
+                    } else if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) || (click && gt > 1.0) {
+                        if let Some((name, score, level)) = g.save_entry() {
+                            net::submit(&name, score, level);
+                        }
                         g.scores.save();
-                        *gt = 0.5; // a beat before a click can leave
+                        g.screen = Screen::GameOver(0.5); // a beat before a click can leave
                     }
-                } else if *gt > 1.0 && click {
+                } else if g.world.is_some() && (is_key_pressed(KeyCode::Tab) || (click && BOARD_TOGGLE.contains(mouse))) {
+                    g.board_world = !g.board_world;
+                } else if gt > 1.0 && click {
                     g.screen = Screen::Menu;
                     menu_t = 0.0;
+                    net::send("top");
                 }
             }
         }

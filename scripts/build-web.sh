@@ -7,7 +7,7 @@ mq=$(cargo metadata --format-version 1 | sed -n 's/.*"manifest_path":"\([^"]*mac
 # Start empty, so nothing left over from an earlier build gets deployed.
 rm -rf dist/web
 mkdir -p dist/web
-cp web/index.html web/style.css web/start.js web/xlinus-store.js THIRD-PARTY-LICENSES.txt dist/web/
+cp web/index.html web/style.css web/start.js web/xlinus-store.js web/xlinus-net.js THIRD-PARTY-LICENSES.txt dist/web/
 # macroquad 0.4.16's bundle assigns quad_net's register_plugin without declaring
 # it, which throws under its "use strict" on every page load. Declare it in our
 # copy; if a later macroquad fixes this, the pattern is gone and nothing changes.

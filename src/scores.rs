@@ -2,7 +2,8 @@
 //! browser's localStorage on the web.
 
 pub const SLOTS: usize = 10;
-pub const NAME_MAX: usize = 12;
+pub use crate::handle::{clean_name, name_char, NAME_MAX};
+use crate::handle::display_name;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Entry {
@@ -16,21 +17,6 @@ pub struct Table {
     pub entries: Vec<Entry>,
     /// The handle typed last time, offered again.
     pub last_name: String,
-}
-
-/// Characters allowed in a handle: letters, digits and a little punctuation.
-pub fn name_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | ' ')
-}
-
-/// A handle with only allowed characters, at most NAME_MAX long.
-pub fn clean_name(s: &str) -> String {
-    s.chars()
-        .filter(|&c| name_char(c))
-        .take(NAME_MAX)
-        .collect::<String>()
-        .trim()
-        .to_string()
 }
 
 impl Table {
@@ -57,7 +43,7 @@ impl Table {
             let f: Vec<&str> = l.split('\t').collect();
             match f.as_slice() {
                 ["last", n] => t.last_name = clean_name(n),
-                [n, s, lv] => t.entries.push(Entry { name: clean_name(n), score: s.parse().ok()?, level: lv.parse().ok()? }),
+                [n, s, lv] => t.entries.push(Entry { name: display_name(n), score: s.parse().ok()?, level: lv.parse().ok()? }),
                 _ => {}
             }
         }

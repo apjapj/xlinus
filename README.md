@@ -135,6 +135,21 @@ Scores are stored in `~/.local/share/xlinus/scores.txt` on Linux (or
 `$XDG_DATA_HOME`), `~/Library/Application Support/xlinus/` on macOS,
 `%APPDATA%\xlinus\` on Windows, and in the browser's local storage on the web.
 
+### World top ten
+
+On <https://xlinus.slonik.vip> there is also a world top ten. The menu shows it
+after the lab's, and a score good enough for it asks for a handle that goes on
+the public board. Press Tab (or tap the line under the board) to keep a score in
+the lab only; after a game, Tab switches between the two boards.
+
+Handles there go through a word filter, and rude ones show as `#####`; the
+maintainer can hash out, rename or remove any entry. Each score is stored with
+its handle, level and time, plus a daily-changing hash of the sender's address
+for rate limits; no address, cookie or account is kept. To have an entry
+removed, open an issue. The server is in [`server/`](server/README.md); without
+it (a desktop build, a local copy, another site) the game keeps only the lab's
+board.
+
 ## Build and run
 
 Written in Rust with [macroquad](https://macroquad.rs). One codebase runs on
@@ -176,7 +191,8 @@ python3 -m http.server -d dist/web 8000
 Then open <http://localhost:8000>. `dist/web` holds only static files, so any
 web server can host it. `deploy/game.conf` and `deploy/avatars.conf` are the
 nginx configs for the two sites (the game and the avatar maker): a strict
-Content-Security-Policy, the other security headers, and `/health`.
+Content-Security-Policy, the other security headers, and `/health`. The game's
+config also forwards `/api/` to the world top ten server, if there is one.
 
 `THIRD-PARTY-LICENSES.txt` lists the crates the game is built from, with their
 licences; regenerate it with `scripts/third-party-licenses.py` after changing

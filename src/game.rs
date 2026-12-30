@@ -5,6 +5,8 @@ use macroquad::prelude::*;
 use macroquad::rand::{gen_range, ChooseRandom};
 
 use crate::audio::Sounds;
+use crate::limits;
+use crate::net;
 use crate::scores;
 use crate::sprites::{ELEPHANT_H, ELEPHANT_W, HACKER_H, HACKER_W, Look, TUX_ORANGE};
 
@@ -464,6 +466,18 @@ pub(crate) struct Game {
     pub(crate) entry: Option<String>,
     /// Where the last game landed on the board.
     pub(crate) rank: Option<usize>,
+    /// The world top ten (web only), once the score server has answered.
+    pub(crate) world: Option<scores::Table>,
+    /// Where the last game landed on the world board.
+    pub(crate) world_rank: Option<usize>,
+    /// A word from the world board about the last score, if any.
+    pub(crate) world_note: Option<&'static str>,
+    /// The player wants the score on the world board.
+    pub(crate) public: bool,
+    /// The game-over screen shows the world board, not the lab's.
+    pub(crate) board_world: bool,
+    /// A score is on its way to the world board.
+    pub(crate) world_wait: bool,
     slashdot_due: bool,
     pub(crate) slashdot: f32,
     pub(crate) machines: Vec<Machine>,
@@ -584,6 +598,12 @@ impl Game {
             scores: scores::Table::default_table(),
             entry: None,
             rank: None,
+            world: None,
+            world_rank: None,
+            world_note: None,
+            public: true,
+            board_world: false,
+            world_wait: false,
             slashdot_due: false,
             slashdot: 0.0,
             machines: vec![],
@@ -644,10 +664,62 @@ impl Game {
         }
     }
 
+    /// Whether the score would make the world top ten, and the player wants it there.
+    pub(crate) fn world_qualifies(&self) -> bool {
+        self.public && self.world.as_ref().is_some_and(|w| w.qualifies(self.score))
+    }
+
+    /// The handle is typed: the score goes on the lab's board if it made it,
+    /// and the name and score to send are returned if it makes the world's.
+    pub(crate) fn save_entry(&mut self) -> Option<(String, u32, u32)> {
+        let name = scores::clean_name(&self.entry.take().unwrap_or_default());
+        self.rank = self.scores.insert(&name, self.score, self.level);
+        if !name.is_empty() {
+            self.scores.last_name = name.clone();
+        }
+        self.world_wait = self.world_qualifies();
+        self.board_world = self.world_wait;
+        self.world_wait.then_some((name, self.score, self.level))
+    }
+
+    /// An answer from the score server.
+    pub(crate) fn on_net(&mut self, reply: net::Reply) {
+        match reply {
+            net::Reply::Top(t) => self.world = Some(t),
+            net::Reply::Placed { place, shown, pending, top } => {
+                self.world = Some(top);
+                self.world_rank = place;
+                self.world_wait = false;
+                self.world_note = if pending {
+                    Some("Your handle shows as ##### until a moderator approves it.")
+                } else if shown.starts_with('#') {
+                    Some("That handle didn't pass the filter, so it shows as #####.")
+                } else if place.is_none() {
+                    Some("Someone just beat it: not on the world board this time.")
+                } else {
+                    None
+                };
+            }
+            net::Reply::Refused(why) => {
+                self.world_wait = false;
+                self.board_world = false;
+                self.world_note = Some(match why.as_str() {
+                    "rate" => "Too many scores from here lately: saved in the lab only.",
+                    "network" | "server" | "storage" => "The world board is out of reach: saved in the lab only.",
+                    _ => "The world board didn't take this score.",
+                });
+            }
+        }
+    }
+
     pub(crate) fn start_game(&mut self) {
         self.level = 1;
         self.score = 0;
         self.distractor_met = false;
+        self.world_rank = None;
+        self.world_note = None;
+        self.board_world = false;
+        self.world_wait = false;
         self.tip = gen_range(0, TRIVIA.len());
         self.start_level();
     }
@@ -704,7 +776,7 @@ impl Game {
         self.eula_cd = 0.0;
         self.rants.clear();
         self.popups.clear();
-        self.wave_total = 4 + self.level * 2;
+        self.wave_total = limits::wave_total(self.level);
         self.spawned = 0;
         self.spawn_t = 1.0;
         self.architect_due = self.level >= 4 && self.level % 2 == 0;
@@ -926,7 +998,7 @@ impl Game {
 
     /// Seconds between arrivals; shrinks with the level but never below a floor.
     fn spawn_gap(&self) -> f32 {
-        (2.6 - self.level as f32 * 0.15).max(0.9)
+        limits::spawn_gap(self.level)
     }
 
     fn max_active(&self) -> usize {
@@ -1102,7 +1174,7 @@ impl Game {
             self.drag = Drag::None;
             self.screen = Screen::GameOver(0.0);
             self.rank = None;
-            self.entry = self.scores.qualifies(self.score).then(|| self.scores.last_name.clone());
+            self.entry = (self.scores.qualifies(self.score) || self.world_qualifies()).then(|| self.scores.last_name.clone());
         } else if self.remaining() == 0 && !self.haiku_due && self.wound_down(dt) {
             self.bonus = (self.clean_count() as f32 * 50.0 * self.level as f32 * self.multiplier()) as u32;
             self.score += self.bonus;
@@ -2159,6 +2231,70 @@ mod tests {
         }
         g.update_play(0.01, vec2(0.0, 0.0), false, false);
         assert_eq!(g.entry, None);
+    }
+
+    #[test]
+    fn a_world_top_ten_score_asks_for_a_handle_and_is_sent() {
+        let lose = |g: &mut Game| {
+            for k in 0..g.machines.len() {
+                g.infect(k, MState::Linuxed);
+            }
+            g.update_play(0.01, vec2(0.0, 0.0), false, false);
+        };
+        // Too low for the lab's board, but the world board has room.
+        let mut g = game();
+        g.score = 10;
+        g.world = scores::Table::parse("xlinus-scores 1\nken\t500\t2\n");
+        lose(&mut g);
+        assert!(g.entry.is_some());
+        g.entry = Some("  dmr ".into());
+        assert_eq!(g.save_entry(), Some(("dmr".to_string(), 10, 1)));
+        assert_eq!(g.rank, None);
+        assert_eq!(g.scores.last_name, "dmr");
+        assert!(g.world_wait && g.board_world);
+        let reply = net::parse("placed\t1\tdmr\tshown\nxlinus-scores 1\nken\t500\t2\ndmr\t10\t1\n").unwrap();
+        g.on_net(reply);
+        assert_eq!((g.world_rank, g.world_note, g.world_wait), (Some(1), None, false));
+
+        // Kept local: nothing is sent.
+        let mut g = game();
+        g.score = 10;
+        g.world = scores::Table::parse("xlinus-scores 1\n");
+        g.public = false;
+        lose(&mut g);
+        assert_eq!(g.entry, None);
+
+        // A refusal keeps the lab's board on screen.
+        let mut g = game();
+        g.score = 50_000;
+        g.world = scores::Table::parse("xlinus-scores 1\n");
+        lose(&mut g);
+        assert!(g.save_entry().is_some());
+        g.on_net(net::Reply::Refused("rate".into()));
+        assert!(!g.board_world && g.world_note.is_some());
+    }
+
+    #[test]
+    fn honest_games_pass_the_world_boards_limits() {
+        // The server's pacing numbers are the game's own.
+        let mut g = game();
+        for level in 1..=30 {
+            g.level = level;
+            assert_eq!(g.spawn_gap(), limits::spawn_gap(level));
+        }
+        // A generous best case fits under each level's cap: every penguinista
+        // squashed at the top rate with 20 extra spawns, a x3 multiplier, all 17
+        // machines clean, a clean floor, every disc recycled on a full streak,
+        // a compile freeze and the Architect.
+        for level in 1..=20u32 {
+            let (l, mult) = (level as f32, 3.0);
+            let kills = (limits::wave_total(level) + 20) as f32 * 50.0 * l;
+            let bonus = 17.0 * 50.0 * l + CLEAN_FLOOR * l;
+            let recycling = limits::wave_total(level) as f32 * (RECYCLE * level * STREAK_MAX) as f32;
+            let extras = 300.0 + 500.0 * l;
+            let best = (kills + bonus + recycling + extras) * mult;
+            assert!((best as u64) <= limits::level_cap(level), "level {level}: {best}");
+        }
     }
 
     #[test]
