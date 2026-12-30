@@ -12,7 +12,7 @@ use crate::game::{
 use crate::scores;
 use crate::sprites::{
     DAEMON, ELEPHANT_H, ELEPHANT_W, FLOPPY, HACKER_H, HACKER_W, ISO, LAPTOP, LEAF, REEL, ENVELOPE, SUN, TUX, TUX_ORANGE, WORM, media_pal,
-    TUX_WINK, Point, draw_big_tux, draw_elephant, draw_hand, draw_pixels, draw_sprite, sprite_c, winking,
+    TUX_WINK, Point, snap, draw_big_tux, draw_elephant, draw_hand, draw_pixels, draw_sprite, sprite_c, winking,
 };
 
 const BG: Color = Color::new(0.10, 0.11, 0.14, 1.0);
@@ -21,7 +21,7 @@ const COAX: Color = Color::new(0.85, 0.72, 0.15, 1.0);
 
 pub(crate) fn text_c(text: &str, cx: f32, y: f32, size: u16, color: Color) {
     let d = measure_text(text, None, size, 1.0);
-    draw_text(text, (cx - d.width / 2.0).round(), y.round(), size as f32, color);
+    draw_text(text, snap(cx - d.width / 2.0), snap(y), size as f32, color);
 }
 
 /// An open pizza box seen from above: lid flipped up behind with the shop's
@@ -136,7 +136,7 @@ fn draw_ticker(news: &str, row: f32, left: f32, t: f32, bg: Color, edge: Color, 
     let span = measure_text(news, None, size, 1.0).width;
     let mut x = -((t * 150.0) % span);
     while x < W {
-        draw_text(news, x.round(), y + 16.0, size as f32, Color::new(ink.r, ink.g, ink.b, a));
+        draw_text(news, snap(x), y + 16.0, size as f32, Color::new(ink.r, ink.g, ink.b, a));
         x += span;
     }
 }
@@ -177,7 +177,7 @@ fn draw_slashdot_ticker(left: f32, t: f32) {
     let span = measure_text(NEWS, None, size, 1.0).width;
     let mut x = -((t * 150.0) % span);
     while x < W {
-        draw_text(NEWS, x.round(), y + 16.0, size as f32, Color::new(1.0, 0.92, 0.6, a));
+        draw_text(NEWS, snap(x), y + 16.0, size as f32, Color::new(1.0, 0.92, 0.6, a));
         x += span;
     }
 }
@@ -197,7 +197,7 @@ fn draw_bubble(text: &str, x: f32, y: f32, alpha: f32) {
     draw_rectangle(bx - 2.0, by - 2.0, w + 4.0, h + 4.0, ink);
     draw_rectangle(bx, by, w, h, paper);
     draw_triangle(vec2(tx - 4.5, by + h - 1.0), vec2(tx + 4.5, by + h - 1.0), vec2(x, by + h + 5.5), paper);
-    draw_text(text, (bx + 7.0).round(), (by + 16.0).round(), size as f32, ink);
+    draw_text(text, snap(bx + 7.0), snap(by + 16.0), size as f32, ink);
 }
 
 fn draw_hacker(h: &Hacker, t: f32) {
@@ -215,9 +215,9 @@ fn draw_hacker(h: &Hacker, t: f32) {
     }
     let w = HACKER_W * px;
     let hh = HACKER_H * px;
-    let x = (h.pos.x - w / 2.0).round();
-    let bob = if rage { -((t * 16.0).sin().abs() * 4.0).round() } else { 0.0 };
-    let y = (h.pos.y - hh).round() + bob;
+    let x = snap(h.pos.x - w / 2.0);
+    let bob = if rage { -snap((t * 16.0).sin().abs() * 4.0) } else { 0.0 };
+    let y = snap(h.pos.y - hh) + bob;
 
     draw_rectangle(x + 4.0, h.pos.y - 2.0, w - 8.0, 4.0, Color::new(0.0, 0.0, 0.0, 0.3 * alpha));
 
@@ -293,7 +293,7 @@ fn draw_hacker(h: &Hacker, t: f32) {
     }
     match h.mode {
         Mode::Stall(_, Stall::Eat) => {
-            let bob = ((t * 6.0).sin() * 2.0).round();
+            let bob = snap((t * 6.0).sin() * 2.0);
             draw_text("nom", h.pos.x - 12.0, y - 6.0 + bob, 18.0, TUX_ORANGE);
         }
         Mode::Stall(_, Stall::Read) => {
@@ -729,7 +729,7 @@ pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
         demo.look = *look;
         draw_hacker(&demo, t);
         // The front hand, as draw_hacker places it for a walker facing right.
-        let hand = vec2((x - hacker_w / 2.0).round() + hacker_w - 12.0, (205.0 - HACKER_H * PX).round() + 14.0 * PX);
+        let hand = vec2(snap(x - hacker_w / 2.0) + hacker_w - 12.0, snap(205.0 - HACKER_H * PX) + 14.0 * PX);
         match media {
             Some(Media::Reel) => draw_sprite(&REEL, hand.x - 1.0, hand.y - 2.0, 2.5, false, &media_pal),
             Some(Media::Worm) => draw_sprite(&WORM, hand.x, hand.y - 2.0, 2.5, false, &media_pal),
@@ -805,7 +805,7 @@ fn draw_countdown(g: &Game, t: f32) {
     let span = measure_text(&text, None, size, 1.0).width;
     let mut x = -((t * 45.0) % span);
     while x < W {
-        draw_text(&text, x.round(), y + 19.0, size as f32, ink);
+        draw_text(&text, snap(x), y + 19.0, size as f32, ink);
         x += span;
     }
     let Some(h) = g.last_hacker() else { return };

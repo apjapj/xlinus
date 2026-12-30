@@ -2,6 +2,25 @@
 
 use macroquad::prelude::*;
 use macroquad::rand::gen_range;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+/// Screen pixels per world unit, set from the camera each frame.
+static PIXEL: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0
+
+pub(crate) fn set_pixel_scale(s: f32) {
+    if s.is_finite() && s > 0.0 {
+        PIXEL.store(s.to_bits(), Ordering::Relaxed);
+    }
+}
+
+/// Rounds a world position to the nearest screen pixel. Rounding to whole
+/// world units instead moved figures in steps of 2-3 screen pixels in a big
+/// window, and on a fast display (over 60 Hz) a slow walker stood still for
+/// a frame or two and then jumped: jerky motion.
+pub(crate) fn snap(v: f32) -> f32 {
+    let s = f32::from_bits(PIXEL.load(Ordering::Relaxed));
+    (v * s).round() / s
+}
 
 // The look of a hacker lives in look.rs, shared with the avatar maker.
 #[path = "look.rs"]
@@ -86,7 +105,7 @@ pub(crate) fn draw_big_tux(cx: f32, cy: f32, px: f32, t: f32) {
         rows[4] = TUX_BIG_WINK_EYES[1];
     }
     sprite_c(&rows, cx, cy, px);
-    let (x0, y0) = ((cx - 8.0 * px).round(), (cy - TUX_BIG.len() as f32 * px / 2.0).round());
+    let (x0, y0) = (snap(cx - 8.0 * px), snap(cy - TUX_BIG.len() as f32 * px / 2.0));
     for (col, row) in TUX_BIG_FANGS {
         let (x, y) = (x0 + col * px, y0 + row * px);
         draw_triangle(vec2(x, y), vec2(x + px, y), vec2(x + px / 2.0, y + px * 1.1), WHITE);
@@ -144,8 +163,8 @@ pub(crate) fn draw_hand(tip_x: f32, tip_y: f32, px: f32, dir: Point) {
                 Point::Left => (dy, -dx),
             };
             let _ = (h, w);
-            let x = (tip_x + (rx - 0.5) * px).round();
-            let y = (tip_y + (ry - 0.5) * px).round();
+            let x = snap(tip_x + (rx - 0.5) * px);
+            let y = snap(tip_y + (ry - 0.5) * px);
             draw_rectangle(x, y, px, px, col);
         }
     }
@@ -191,8 +210,8 @@ pub(crate) fn draw_elephant(cx: f32, feet_y: f32, px: f32, flip: bool, step: boo
         rows[11] = ELEPHANT_LEGS[0];
         rows[12] = ELEPHANT_LEGS[1];
     }
-    let x = (cx - ELEPHANT_W * px / 2.0).round();
-    let y = (feet_y - ELEPHANT_H * px).round();
+    let x = snap(cx - ELEPHANT_W * px / 2.0);
+    let y = snap(feet_y - ELEPHANT_H * px);
     draw_sprite(&rows, x, y, px, flip, &elephant_pal);
 }
 
@@ -273,13 +292,25 @@ pub(crate) fn draw_sprite(rows: &[&str], x: f32, y: f32, px: f32, flip: bool, pa
 pub(crate) fn sprite_c(rows: &[&str], cx: f32, cy: f32, px: f32) {
     let w = rows[0].len() as f32 * px;
     let h = rows.len() as f32 * px;
-    draw_sprite(rows, (cx - w / 2.0).round(), (cy - h / 2.0).round(), px, false, &base_pal);
+    draw_sprite(rows, snap(cx - w / 2.0), snap(cy - h / 2.0), px, false, &base_pal);
 }
 
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snap_rounds_to_screen_pixels() {
+        set_pixel_scale(2.4);
+        // 10.3 world units = 24.72 screen px -> 25 px -> 10.4166 units
+        assert!((snap(10.3) - 25.0 / 2.4).abs() < 1e-4);
+        // Moving 0.42 units a frame (60 px/s at 144 Hz) changes the drawn
+        // position on most frames, not one frame in two or three.
+        let moved = (1..=24).filter(|&f| snap(f as f32 * 0.4167) != snap((f - 1) as f32 * 0.4167)).count();
+        assert!(moved >= 20, "moved on {moved} of 24 frames");
+        set_pixel_scale(1.0);
+    }
 
     #[test]
     fn a_bag_deals_every_option_before_repeating() {

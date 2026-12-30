@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.7 (2026-12-30)
+
+- Smooth motion in big windows and on fast displays. Figures were placed on
+  whole pixels of the 800x600 playfield, so in a big window each step was 2-3
+  screen pixels, and at 120-144 Hz a walker stood still for a frame or two and
+  then jumped. Positions now round to real screen pixels (scale x DPI).
+  Measured at 120 Hz in a 1700-pixel window: the parade stood still on half the
+  frames before, and now moves on every frame.
+- The frame time is lightly smoothed: the browser's clock ticks in whole
+  milliseconds, which jitters by up to 15% a frame at 144 Hz.
+
 ## 0.18.6 (2026-12-30)
 
 The Mailing List Distractor was easy to miss.

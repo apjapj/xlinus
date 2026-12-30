@@ -27,6 +27,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 fn camera() -> Camera2D {
     let (sw, sh) = (screen_width(), screen_height());
     let scale = (sw / W).min(sh / H);
+    sprites::set_pixel_scale(scale * screen_dpi_scale());
     let (vw, vh) = (sw / scale, sh / scale);
     let mut cam = Camera2D::from_display_rect(Rect::new(-(vw - W) / 2.0, -(vh - H) / 2.0, vw, vh));
     // macroquad 0.4's from_display_rect is y-up; we want y-down like the screen.
@@ -69,8 +70,12 @@ async fn main() {
     // The real pointer: a pointer drawn by the game trails the hand by a frame or more.
     show_mouse(true);
 
+    // Frame time, lightly smoothed: the browser's clock ticks in whole
+    // milliseconds, so at 120-144 Hz each raw frame time is off by up to 15%.
+    let mut dt = 1.0 / 60.0;
     loop {
-        let dt = get_frame_time().min(0.05);
+        let raw = get_frame_time().min(0.05);
+        dt = if (raw - dt).abs() > 0.01 { raw } else { dt + (raw - dt) * 0.25 };
         t += dt;
         let mouse = world_mouse();
         let click = is_mouse_button_pressed(MouseButton::Left);
