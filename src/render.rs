@@ -777,7 +777,7 @@ pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
     if g.best > 0 {
         text_c(&format!("Best score {}", g.best), W / 2.0, 520.0, 20, GRAY);
     }
-    text_c(&format!("v{VERSION}  ·  by Piotr Adamiak  ·  GPLv2, obviously  ·  F fullscreen  ·  B bell  ·  M music"), W / 2.0, 580.0, 16, GRAY);
+    text_c(&format!("v{VERSION}  ·  by Piotr Adamiak  ·  GPLv2+, obviously  ·  F fullscreen  ·  B bell  ·  M music"), W / 2.0, 580.0, 16, GRAY);
 }
 
 /// The last few hackers: a big see-through number at the top of the room,

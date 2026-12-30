@@ -1,9 +1,9 @@
 [package]
 name = "xlinus"
-version = "0.18.3"
+version = "0.18.4"
 edition = "2021"
 authors = ["Piotr Adamiak"]
-license = "GPL-2.0-only"
+license = "GPL-2.0-or-later"
 description = "xLinus: stop the mini-Linuses from putting Linux on your 1994 UNIX lab. An arcade game in the tradition of xBill."
 
 [dependencies]

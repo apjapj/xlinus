@@ -1,7 +1,7 @@
 // xLinus avatars: the page. All drawing decisions (parts, colours, frames,
 // layout, GIF) are made by the game's Rust code in the WebAssembly module;
 // this file builds the controls and puts pixels on screen.
-// Copyright (C) 2026 Piotr Adamiak. GPLv2.
+// Copyright (C) 2026 Piotr Adamiak. GPL-2.0-or-later.
 "use strict";
 
 (async () => {

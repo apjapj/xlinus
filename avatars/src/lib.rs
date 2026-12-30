@@ -3,7 +3,7 @@
 //! become square avatars and animated GIFs. Compiled to WebAssembly for the
 //! page in `web/`, with a plain C-style interface (no bindings generator).
 //!
-//! Copyright (C) 2026 Piotr Adamiak. GPLv2, like the game.
+//! Copyright (C) 2026 Piotr Adamiak. GPL-2.0-or-later, like the game.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;

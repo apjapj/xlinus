@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Pixel avatars from xLinus's own sprite code, for the web"
 authors = ["Piotr Adamiak"]
-license = "GPL-2.0-only"
+license = "GPL-2.0-or-later"
 publish = false
 
 # Its own workspace: built apart from the game (see scripts/build-avatars.sh).

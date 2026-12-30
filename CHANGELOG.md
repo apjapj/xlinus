@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.4 (2026-12-30)
+
+- Relicensed from GPL-2.0-only to GPL-2.0-or-later. The native builds include
+  `hound` (Apache-2.0 only, via macroquad's audio), which GPLv3 allows and
+  GPLv2 does not; native binaries are now distributed under GPLv3. GPLv3 text
+  in `LICENSES/GPL-3.0.txt`; `LICENSE` stays GPLv2.
+
 ## 0.18.3 (2026-12-30)
 
 - The avatar maker has a Music button: the game's menu tune, played by the

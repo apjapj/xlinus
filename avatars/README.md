@@ -35,4 +35,4 @@ and `AVATAR_TUNE=<file>` to write the tune as raw f32 samples (22050 Hz, mono),
 for example to make a ringtone:
 `ffmpeg -f f32le -ar 22050 -ac 1 -i tune.f32 -af volume=5.5dB tune.ogg`.
 
-Copyright (C) 2026 Piotr Adamiak. GPLv2, like the game.
+Copyright (C) 2026 Piotr Adamiak. GPL-2.0-or-later, like the game.

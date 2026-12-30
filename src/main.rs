@@ -5,7 +5,7 @@
 //! caffeine-powered kernel hackers wants to put Linux on all of it.
 //! An arcade game in the tradition of xBill.
 //!
-//! Copyright (C) 2026 Piotr Adamiak. Released under GPLv2 (see LICENSE).
+//! Copyright (C) 2026 Piotr Adamiak. GPL-2.0-or-later (see LICENSE).
 
 mod audio;
 mod bbs;

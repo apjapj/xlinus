@@ -216,8 +216,14 @@ and then, and that he knows a thing or two about cleaning up dead tuples.
 
 Copyright (C) 2026 Piotr Adamiak.
 
-Released under GPLv2, obviously (see `LICENSE`). Irony is not covered by the
-warranty.
+Released under the GNU GPL, version 2 or (at your option) any later version,
+obviously. `LICENSE` holds the GPLv2 text, `LICENSES/GPL-3.0.txt` the GPLv3.
+Irony is not covered by the warranty.
+
+The native builds include `hound` (via macroquad's audio), which is licensed
+under Apache-2.0 alone; Apache-2.0 fits GPLv3 but not GPLv2, so native
+binaries are distributed under GPLv3. The web build doesn't include it.
+`THIRD-PARTY-LICENSES.txt` lists every crate and its licence.
 
 xLinus is an affectionate parody and an original game. It borrows the idea of
 xBill (stop little clones installing an OS on your machines) but no code, art
