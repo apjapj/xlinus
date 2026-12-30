@@ -1,0 +1,3 @@
+# The web build's audio functions come from mq_js_bundle.js at runtime.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=--allow-undefined"]

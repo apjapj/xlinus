@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xLinus avatars</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>xLinus avatars</h1>
+  <p>Make a penguinista from the game's own sprites. Download a PNG or an animated GIF.
+    <a href="https://xlinus.slonik.vip">Play xLinus &rarr;</a></p>
+</header>
+<main>
+  <section class="stage" aria-label="Preview and downloads">
+    <canvas id="preview" width="420" height="420" role="img" aria-label="Your penguinista"></canvas>
+    <div class="row">
+      <button id="shuffle" type="button">Shuffle</button>
+      <button id="music" type="button" aria-pressed="false" title="The game's menu tune">&#9835; Music</button>
+      <button id="png" type="button" class="primary">Download PNG</button>
+      <button id="gif" type="button" class="primary">Download GIF</button>
+    </div>
+    <p class="hint" id="status" aria-live="polite">&nbsp;</p>
+  </section>
+  <div class="controls">
+    <fieldset id="look"><legend>Look</legend></fieldset>
+    <fieldset id="say"><legend>Speech bubble</legend></fieldset>
+    <fieldset id="output"><legend>Picture</legend></fieldset>
+  </div>
+</main>
+<footer>
+  Sprites from <a href="https://xlinus.slonik.vip">xLinus</a>,
+  by Piotr Adamiak · <a href="https://github.com/apjapj/xlinus">source (GPLv2)</a> ·
+  drawn by the game's Rust code, compiled to WebAssembly.
+  The link in the address bar keeps your choices.
+</footer>
+<script src="avatars-wasm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

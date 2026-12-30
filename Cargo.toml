@@ -1,0 +1,16 @@
+[package]
+name = "xlinus"
+version = "0.18.3"
+edition = "2021"
+authors = ["Piotr Adamiak"]
+license = "GPL-2.0-only"
+description = "xLinus: stop the mini-Linuses from putting Linux on your 1994 UNIX lab. An arcade game in the tradition of xBill."
+
+[dependencies]
+macroquad = { version = "0.4", default-features = false, features = ["audio"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

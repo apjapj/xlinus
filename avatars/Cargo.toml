@@ -1,0 +1,19 @@
+[package]
+name = "xlinus-avatars"
+version = "0.1.0"
+edition = "2021"
+description = "Pixel avatars from xLinus's own sprite code, for the web"
+authors = ["Piotr Adamiak"]
+license = "GPL-2.0-only"
+publish = false
+
+# Its own workspace: built apart from the game (see scripts/build-avatars.sh).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
