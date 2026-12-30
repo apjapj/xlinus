@@ -47,7 +47,7 @@ Architect insists it's just a hobby. Squash one and you may hear last words
 | --- | --- | --- |
 | **Floppy/USB Sprinter** | Glowing Penguin ISO | Heads for the nearest clean machine, swaps the OS and walks off with the original disk. Squash him and he drops what he carries. A stray ISO left on the floor gets picked up by the next clone. If every clean box already has a penguinista on it, he hangs around until one frees up. |
 | **`git push --force` Rusher** | Laptop, speed lines | Twice as fast. Overwrites the partition table on contact and leaves a flickering **KERNEL TAINTED** badge. Goes for Solaris first. |
-| **Mailing List Distractor** | LKML scroll | Shouts at nearby clones (speed buff) and drops walls of flame-thread text. A click on a wall only marks it read, so whatever is under it is safe from that click. |
+| **Mailing List Distractor** | Airmail envelope | From level 3; the first one of a game is announced. Shouts at nearby clones ("NAK!", a speed buff) and drops LKML flame-thread mails. A click on a mail only marks it read, so whatever is under it is safe from that click. |
 | **"Just for Fun" Architect** | Big, pushing a rack of 386s | Shows up on levels 4, 6, 8... Spawns Sprinters. Needs three rapid clicks: `Are you sure?`, `Breaking userspace!`, `Merged anyway`. |
 | **Distro Hopper** | Fan of CDs from his CD wallet | From level 5. Installs almost twice as fast, then moves straight on to the next box, three in a row. He drops your OS disk on the floor as he goes, so you can put it back. |
 

@@ -303,6 +303,8 @@ const CLEAN_FLOOR: f32 = 100.0;
 
 /// A rant that was clicked fades out over this many seconds and lets clicks through.
 const RANT_READ: f32 = 0.35;
+/// Height of the red LKML header on a flame-thread mail.
+pub(crate) const RANT_HEAD: f32 = 16.0;
 
 pub(crate) struct Rant {
     pub(crate) rect: Rect,
@@ -478,6 +480,8 @@ pub(crate) struct Game {
     spawned: u32,
     spawn_t: f32,
     architect_due: bool,
+    /// The first Mailing List Distractor of a game gets announced.
+    distractor_met: bool,
     haiku_due: bool,
     pub(crate) drag: Drag,
     pub(crate) purge_cd: f32,
@@ -592,6 +596,7 @@ impl Game {
             spawned: 0,
             spawn_t: 0.0,
             architect_due: false,
+            distractor_met: false,
             haiku_due: false,
             drag: Drag::None,
             purge_cd: 0.0,
@@ -642,6 +647,7 @@ impl Game {
     pub(crate) fn start_game(&mut self) {
         self.level = 1;
         self.score = 0;
+        self.distractor_met = false;
         self.tip = gen_range(0, TRIVIA.len());
         self.start_level();
     }
@@ -1023,6 +1029,11 @@ impl Game {
             } else {
                 let k = self.pick_kind();
                 self.spawn(k, None);
+                if k == Kind::Distractor && !self.distractor_met {
+                    self.distractor_met = true;
+                    self.popup(vec2(W / 2.0, 90.0), "A Mailing List Distractor joins the thread", TUX_ORANGE);
+                    self.play(|s| &s.warn);
+                }
                 self.spawned += 1;
                 self.spawn_t = gap;
             }
@@ -1349,13 +1360,12 @@ impl Game {
                                         o.buff = 3.0;
                                     }
                                 }
-                                let s = *SHOUTS.choose().unwrap();
-                                self.popup(me - vec2(0.0, 74.0), s, Color::new(1.0, 0.9, 0.4, 1.0));
+                                h.shout(SHOUTS.choose().unwrap(), 1.6);
                             }
                             if h.timer2 <= 0.0 {
                                 // Drops a wall of rant text that swallows your next click there.
                                 h.timer2 = 5.0;
-                                let r = Rect::new(h.pos.x - 70.0, h.pos.y - 24.0, 140.0, 48.0);
+                                let r = Rect::new(h.pos.x - 75.0, h.pos.y - 32.0, 150.0, 48.0 + RANT_HEAD);
                                 self.rants.push(Rant { rect: r, t: 8.0, seed: gen_range(0, RANT_LINES.len()) });
                             }
                             if h.life > 22.0 {
@@ -1930,11 +1940,13 @@ mod tests {
         g.hackers.clear();
         g.spawn(Kind::Distractor, Some(vec2(400.0, 300.0)));
         g.spawn(Kind::Sprinter, Some(vec2(450.0, 300.0)));
+        let mut shouted = false;
         for _ in 0..300 {
             g.update_hackers(0.02);
+            shouted |= g.hackers.iter().any(|h| h.kind == Kind::Distractor && h.speech().is_some_and(|(s, _)| SHOUTS.contains(&s)));
         }
         assert!(!g.rants.is_empty());
-        assert!(g.popups.iter().any(|p| SHOUTS.contains(&p.text.as_str())));
+        assert!(shouted, "he shouts in a speech bubble");
         // A hacker under a rant is safe from the first click: it reads the rant.
         g.rants.truncate(1);
         let r = g.rants[0].rect;
@@ -1948,6 +1960,21 @@ mod tests {
         assert!(g.popups.iter().any(|p| p.text == "Marked as read"));
         press(&mut g, aim);
         assert!(g.hackers[0].down(), "a read rant lets clicks through");
+    }
+
+    #[test]
+    fn the_first_distractor_of_a_game_is_announced_once() {
+        let mut g = at_level(3);
+        g.wave_total = 400;
+        let mut notices = 0;
+        for _ in 0..(60 * 120) {
+            g.popups.clear();
+            g.update_play(1.0 / 60.0, vec2(-100.0, -100.0), false, false);
+            notices += g.popups.iter().filter(|p| p.text.contains("Mailing List Distractor")).count();
+            g.machines.iter_mut().for_each(|m| m.os = OsKind::Minix); // keep the lab alive
+        }
+        assert!(g.distractor_met);
+        assert_eq!(notices, 1);
     }
 
     #[test]

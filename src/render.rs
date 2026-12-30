@@ -6,12 +6,12 @@ use crate::VERSION;
 use crate::game::{
     ALERT, BAIT_COOLDOWN, BAIT_LEVEL, BUCKET, BaitKind, Carry, Drag, EULA_BOX, EULA_RADIUS,
     Game, H, HUD_H, Hacker, Item, ItemKind, Kind, MState, M_H, M_W, ELEPHANT_PX, Machine, Mode, OK_GREEN, PX,
-    OsKind, PIZZA_BOX, PIZZA_FLOOR, PIZZA_SLICES, PURGE, PURGE_COOLDOWN, RANT_LINES, Stall,
+    OsKind, PIZZA_BOX, PIZZA_FLOOR, PIZZA_SLICES, PURGE, PURGE_COOLDOWN, RANT_HEAD, RANT_LINES, Stall,
     TERM_GREEN, TRAY_Y, TRIVIA, W,
 };
 use crate::scores;
 use crate::sprites::{
-    DAEMON, ELEPHANT_H, ELEPHANT_W, FLOPPY, HACKER_H, HACKER_W, ISO, LAPTOP, LEAF, REEL, SCROLL, SUN, TUX, TUX_ORANGE, WORM, media_pal,
+    DAEMON, ELEPHANT_H, ELEPHANT_W, FLOPPY, HACKER_H, HACKER_W, ISO, LAPTOP, LEAF, REEL, ENVELOPE, SUN, TUX, TUX_ORANGE, WORM, media_pal,
     TUX_WINK, Point, draw_big_tux, draw_elephant, draw_hand, draw_pixels, draw_sprite, sprite_c, winking,
 };
 
@@ -288,7 +288,7 @@ fn draw_hacker(h: &Hacker, t: f32) {
                 draw_line(lx, ly, lx + dir * 12.0, ly, 2.0, Color::new(1.0, 1.0, 1.0, 0.5));
             }
         }
-        (Kind::Distractor, _) => sprite_c(&SCROLL, hand.x + 8.0, hand.y + 2.0, 3.0),
+        (Kind::Distractor, _) => sprite_c(&ENVELOPE, hand.x + 8.0, hand.y + 4.0, 2.5),
         _ => {}
     }
     match h.mode {
@@ -459,15 +459,6 @@ pub(crate) fn draw_world(g: &Game, t: f32) {
         }
     }
 
-    for r in &g.rants {
-        let a = r.t.min(1.0) * 0.92;
-        draw_rectangle(r.rect.x, r.rect.y, r.rect.w, r.rect.h, Color::new(0.95, 0.95, 0.88, a));
-        for k in 0..3 {
-            let line = RANT_LINES[(r.seed + k) % RANT_LINES.len()];
-            draw_text(line, r.rect.x + 4.0, r.rect.y + 14.0 + k as f32 * 14.0, 14.0, Color::new(0.1, 0.1, 0.1, a));
-        }
-    }
-
     let mut progress: Vec<Option<f32>> = vec![None; g.machines.len()];
     for h in &g.hackers {
         if let Mode::Install(m, tt) = h.mode {
@@ -516,6 +507,22 @@ pub(crate) fn draw_world(g: &Game, t: f32) {
             draw_machine(m, progress[i], ok && under == Some(i), t);
         } else {
             draw_hacker(&g.hackers[i], t);
+        }
+    }
+
+    // The Distractor's flame-thread mails: paper with a red LKML header, over
+    // the room, since a click there reads the mail, not what's under it.
+    for r in &g.rants {
+        let a = r.t.min(1.0);
+        let (x, y, w, h) = (r.rect.x, r.rect.y, r.rect.w, r.rect.h);
+        draw_rectangle(x - 1.0, y - 1.0, w + 2.0, h + 2.0, Color::new(0.45, 0.08, 0.08, a));
+        draw_rectangle(x, y, w, h, Color::new(1.0, 0.97, 0.86, a));
+        draw_rectangle(x, y, w, RANT_HEAD, Color::new(0.80, 0.12, 0.12, a));
+        draw_text("LKML", x + 4.0, y + 12.0, 14.0, Color::new(1.0, 1.0, 1.0, a));
+        draw_text("[flame]", x + w - 50.0, y + 12.0, 14.0, Color::new(1.0, 0.85, 0.85, a));
+        for k in 0..3 {
+            let line = RANT_LINES[(r.seed + k) % RANT_LINES.len()];
+            draw_text(line, x + 4.0, y + RANT_HEAD + 13.0 + k as f32 * 14.0, 14.0, Color::new(0.1, 0.1, 0.1, a));
         }
     }
 

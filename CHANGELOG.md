@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.6 (2026-12-30)
+
+The Mailing List Distractor was easy to miss.
+
+- He carries an airmail envelope instead of a scroll, which read as a
+  cartridge changer at game size.
+- His flame-thread notes look like mail: paper with a red "LKML [flame]"
+  header and a dark edge, drawn over the room, since a click there reads the
+  mail and not what is under it.
+- His shouts ("NAK!", "WRONG!") come in speech bubbles, not faint text.
+- The first Distractor of a game is announced, as the Architect is.
+
 ## 0.18.5 (2026-12-30)
 
 - The README shows the game: a level in play, the menu parade, the BBS

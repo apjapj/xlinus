@@ -231,7 +231,17 @@ pub(crate) fn media_pal(ch: u8) -> Option<Color> {
     })
 }
 pub(crate) const LAPTOP: [&str; 5] = ["kkkkkkkk", "kggggggk", "kggggggk", "kkkkkkkk", "ssssssss"];
-pub(crate) const SCROLL: [&str; 8] = ["kwwwwk", ".wkkw.", ".wwww.", ".wkkw.", ".wwww.", ".wkkw.", ".wwww.", "kwwwwk"];
+/// The Mailing List Distractor's airmail envelope: striped border, grey flap.
+pub(crate) const ENVELOPE: [&str; 8] = [
+    "rrwbbwrrwbb",
+    "bswwwwwwwsw",
+    "wwswwwwwswr",
+    "rwwswwwswwr",
+    "rwwwssswwww",
+    "wwwwwwwwwwb",
+    "bwwwwwwwwwb",
+    "bwrrwbbwrrw",
+];
 
 fn base_pal(ch: u8) -> Option<Color> {
     Some(match ch {
