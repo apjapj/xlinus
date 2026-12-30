@@ -39,6 +39,20 @@ pub(crate) const SAY_SPRINTER: &[&str] = &[
     "Uptime is my hobby!",
     "Download it tonight!",
 ];
+/// Mixed into everyone's lines from 18 December to 6 January (season.rs).
+#[allow(dead_code)] // the avatar maker shares this file but not the season
+pub(crate) const SAY_HOLIDAY: &[&str] = &[
+    "Happy holidays! Use Linux!",
+    "Dear Santa: root, please!",
+    "Jingle bells, bash shells!",
+    "Unwrap the source!",
+    "The gift that keeps on giving!",
+    "make xmas && make install!",
+    "Season's greetings from /home!",
+    "New year, new kernel!",
+    "Resolution: more uptime!",
+    "Santa greps his list twice!",
+];
 pub(crate) const SAY_RUSHER: &[&str] = &[
     "git push --force!",
     "No time for review!",

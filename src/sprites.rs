@@ -249,6 +249,24 @@ pub(crate) fn media_pal(ch: u8) -> Option<Color> {
         _ => return None,
     })
 }
+/// A Santa hat for the holidays (season.rs), 14 wide like a figure: drawn
+/// three pixels above the head, so the white brim sits on the hairline.
+/// Faces right; the tip droops behind.
+pub(crate) const SANTA_HAT: [&str; 5] = [
+    "..w...........",
+    "..rrrr........",
+    "...rrrrrrR....",
+    "..rrrrrrrrrR..",
+    ".wwwwwwwwwwww.",
+];
+pub(crate) fn hat_pal(ch: u8) -> Option<Color> {
+    Some(match ch {
+        b'r' => Color::new(0.82, 0.10, 0.12, 1.0),
+        b'R' => Color::new(0.58, 0.05, 0.08, 1.0),
+        b'w' => Color::new(0.97, 0.97, 0.95, 1.0),
+        _ => return None,
+    })
+}
 pub(crate) const LAPTOP: [&str; 5] = ["kkkkkkkk", "kggggggk", "kggggggk", "kkkkkkkk", "ssssssss"];
 /// The Mailing List Distractor's airmail envelope: striped border, grey flap.
 pub(crate) const ENVELOPE: [&str; 8] = [

@@ -7,6 +7,7 @@
 //!
 //! Copyright (C) 2026 Piotr Adamiak. GPL-2.0-or-later (see LICENSE).
 
+mod achievements;
 mod audio;
 mod bbs;
 mod game;
@@ -18,14 +19,16 @@ mod music;
 mod net;
 mod render;
 mod scores;
+mod season;
 mod sprites;
+mod ui;
 
 use macroquad::prelude::*;
 
 use crate::audio::load_sounds;
 use crate::game::{Game, H, Screen, W};
 use crate::music::Track;
-use crate::render::{draw_game_over, draw_level_done, draw_menu, draw_world, overlay, text_c, BOARD_TOGGLE, PUBLIC_TOGGLE};
+use crate::render::{draw_achievement_banner, draw_game_over, draw_level_done, draw_menu, draw_world, menu_links, overlay, text_c, BOARD_AREA, BOARD_TOGGLE, PUBLIC_TOGGLE, SHARE_BUTTON};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -59,10 +62,12 @@ fn window_conf() -> Conf {
 async fn main() {
     // Seed from the clock to the microsecond, not the second.
     macroquad::rand::srand((miniquad::date::now() * 1e6) as u64);
+    season::set_from_clock(miniquad::date::now());
     // Browsers only allow audio after the first click, so sounds load then.
     let mut g = Game::new(None);
     g.screen = Screen::Boot;
     g.scores = scores::Table::load();
+    g.touch = ui::touch();
     // The world top ten, on the web where a score server answers.
     net::send("top");
     let top = g.scores.entries.first().map(|e| format!("{}, {} points (level {})", e.name, e.score, e.level));
@@ -88,6 +93,11 @@ async fn main() {
         let click = is_mouse_button_pressed(MouseButton::Left);
         while let Some(reply) = net::poll().as_deref().and_then(net::parse) {
             g.on_net(reply);
+        }
+        // The screen keyboard's Enter (or Done) saves the handle.
+        let mut kb_enter = false;
+        while let Some(ev) = ui::poll() {
+            kb_enter |= g.on_ui(ev);
         }
 
         // Typing a handle: letters go to the name, not to the shortcuts.
@@ -149,7 +159,9 @@ async fn main() {
                 if let Some(m) = &mut bgm {
                     m.play(Track::Menu);
                 }
-                if click {
+                // A link on the menu opens in a new tab (xlinus-ui.js); it doesn't start a game.
+                let on_link = menu_links().iter().any(|(r, _)| r.contains(mouse));
+                if click && !on_link {
                     if !sounds_loaded {
                         g.sounds = load_sounds().await;
                         bgm = music::AudioEngine::new().await;
@@ -203,24 +215,30 @@ async fn main() {
                     m.stop();
                 }
                 if let Some(name) = &mut g.entry {
+                    // With the screen keyboard up, its text field does the typing.
                     while let Some(c) = get_char_pressed() {
-                        if scores::name_char(c) && name.chars().count() < scores::NAME_MAX {
+                        if !g.kb_focus && scores::name_char(c) && name.chars().count() < scores::NAME_MAX {
                             name.push(c);
                         }
                     }
-                    if is_key_pressed(KeyCode::Backspace) {
+                    if is_key_pressed(KeyCode::Backspace) && !g.kb_focus {
                         name.pop();
                     }
                     let online = g.world.is_some();
                     if online && (is_key_pressed(KeyCode::Tab) || (click && PUBLIC_TOGGLE.contains(mouse))) {
                         g.public = !g.public;
-                    } else if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) || (click && gt > 1.0) {
+                    } else if kb_enter
+                        || (!g.kb_focus && (is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter)))
+                        || (click && gt > 1.0 && !(g.touch && BOARD_AREA.contains(mouse)))
+                    {
                         if let Some((name, score, level)) = g.save_entry() {
                             net::submit(&name, score, level);
                         }
                         g.scores.save();
                         g.screen = Screen::GameOver(0.5); // a beat before a click can leave
                     }
+                } else if click && SHARE_BUTTON.contains(mouse) {
+                    // xlinus-ui.js shares or copies the score; the click stays here.
                 } else if g.world.is_some() && (is_key_pressed(KeyCode::Tab) || (click && BOARD_TOGGLE.contains(mouse))) {
                     g.board_world = !g.board_world;
                 } else if gt > 1.0 && click {
@@ -229,6 +247,23 @@ async fn main() {
                     net::send("top");
                 }
             }
+        }
+
+        g.tick_banner(dt);
+        // Where the page should act on a tap this frame (ui.rs).
+        let zones: Vec<ui::Zone> = match g.screen {
+            Screen::Menu => menu_links().into_iter().map(|(rect, url)| ui::Zone { rect, act: ui::Act::Open(url) }).collect(),
+            Screen::GameOver(_) => match &g.entry {
+                Some(name) => vec![ui::Zone { rect: BOARD_AREA, act: ui::Act::Keyboard(name.clone()) }],
+                None => vec![ui::Zone { rect: SHARE_BUTTON, act: ui::Act::Share(g.share_text()) }],
+            },
+            _ => vec![],
+        };
+        let cam = camera();
+        ui::set_zones(&zones, |p| cam.world_to_screen(p));
+        if g.ach_new {
+            g.ach_new = false;
+            g.scores.save();
         }
 
         clear_background(Color::new(0.02, 0.02, 0.03, 1.0));
@@ -252,6 +287,7 @@ async fn main() {
                 draw_game_over(&g, gt);
             }
         }
+        draw_achievement_banner(&g);
         set_default_camera();
         next_frame().await;
     }

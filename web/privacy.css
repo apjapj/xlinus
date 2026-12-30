@@ -1,0 +1,11 @@
+/* xLinus privacy page. */
+body { margin: 0; background: #1a1c24; color: #d8dae0;
+  font: 16px/1.55 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+main { max-width: 44em; margin: 0 auto; padding: 32px 20px 48px; }
+h1 { color: #ffad19; font-size: 26px; margin: 0 0 4px; }
+h2 { color: #ffad19; font-size: 18px; margin: 28px 0 6px; }
+.when { color: #8b8f99; margin: 0; }
+a { color: #ffc24d; }
+code { color: #9fe8a8; }
+ul { padding-left: 1.4em; }
+.back { margin-top: 32px; }

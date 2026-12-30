@@ -5,9 +5,11 @@ use macroquad::prelude::*;
 use macroquad::rand::{gen_range, ChooseRandom};
 
 use crate::audio::Sounds;
+use crate::achievements;
 use crate::limits;
 use crate::net;
 use crate::scores;
+use crate::ui;
 use crate::sprites::{ELEPHANT_H, ELEPHANT_W, HACKER_H, HACKER_W, Look, TUX_ORANGE};
 
 // Logical playfield; the camera scales it to any window and keeps the aspect.
@@ -478,6 +480,18 @@ pub(crate) struct Game {
     pub(crate) board_world: bool,
     /// A score is on its way to the world board.
     pub(crate) world_wait: bool,
+    /// The achievement just earned, and how long its banner has shown.
+    pub(crate) ach_banner: Option<(&'static str, f32)>,
+    /// Achievements changed: the top ten file needs saving.
+    pub(crate) ach_new: bool,
+    /// LKML mails marked read this game.
+    rants_read: u32,
+    /// A phone or tablet: the handle is typed on the screen keyboard.
+    pub(crate) touch: bool,
+    /// The screen keyboard's text field has the focus.
+    pub(crate) kb_focus: bool,
+    /// What became of "Share score", and for how long it has shown.
+    pub(crate) share_note: Option<(&'static str, f32)>,
     slashdot_due: bool,
     pub(crate) slashdot: f32,
     pub(crate) machines: Vec<Machine>,
@@ -604,6 +618,12 @@ impl Game {
             public: true,
             board_world: false,
             world_wait: false,
+            ach_banner: None,
+            ach_new: false,
+            rants_read: 0,
+            touch: false,
+            kb_focus: false,
+            share_note: None,
             slashdot_due: false,
             slashdot: 0.0,
             machines: vec![],
@@ -664,6 +684,65 @@ impl Game {
         }
     }
 
+    /// Runs the clocks of the achievement banner and the share note.
+    pub(crate) fn tick_banner(&mut self, dt: f32) {
+        if let Some((_, t)) = &mut self.ach_banner {
+            *t += dt;
+            if *t > 3.6 {
+                self.ach_banner = None;
+            }
+        }
+        if let Some((_, t)) = &mut self.share_note {
+            *t += dt;
+            if *t > 3.0 {
+                self.share_note = None;
+            }
+        }
+    }
+
+    /// The line "Share score" shares or copies; the page adds its address.
+    pub(crate) fn share_text(&self) -> String {
+        let place = self.world_rank.map_or(String::new(), |r| format!(", #{} on the world top ten", r + 1));
+        format!("Linux took my whole lab in xLinus: {} points on level {}{place}. Your turn:", self.score, self.level)
+    }
+
+    /// Something the page reports (ui.rs). True when the handle is to be
+    /// saved now (Enter or Done on the screen keyboard).
+    pub(crate) fn on_ui(&mut self, ev: ui::Event) -> bool {
+        match ev {
+            ui::Event::Typed { text, enter } => {
+                if let Some(name) = &mut self.entry {
+                    *name = text.chars().filter(|&c| scores::name_char(c)).take(scores::NAME_MAX).collect();
+                    return enter;
+                }
+            }
+            ui::Event::Focus(on) => self.kb_focus = on,
+            ui::Event::Shared(how) => {
+                self.share_note = Some((
+                    match how.as_str() {
+                        "copied" => "Copied!",
+                        "shared" => "Shared!",
+                        _ => "Can't share",
+                    },
+                    0.0,
+                ));
+            }
+        }
+        false
+    }
+
+    /// Earns an achievement, once: a banner, a chime, and a save.
+    pub(crate) fn unlock(&mut self, id: &str) {
+        let Some(a) = achievements::get(id) else { return };
+        if self.scores.achievements.iter().any(|x| x == id) {
+            return;
+        }
+        self.scores.achievements.push(id.to_string());
+        self.ach_new = true;
+        self.ach_banner = Some((a.title, 0.0));
+        self.play(|s| &s.rescue);
+    }
+
     /// Whether the score would make the world top ten, and the player wants it there.
     pub(crate) fn world_qualifies(&self) -> bool {
         self.public && self.world.as_ref().is_some_and(|w| w.qualifies(self.score))
@@ -720,6 +799,8 @@ impl Game {
         self.world_note = None;
         self.board_world = false;
         self.world_wait = false;
+        self.rants_read = 0;
+        self.share_note = None;
         self.tip = gen_range(0, TRIVIA.len());
         self.start_level();
     }
@@ -798,6 +879,9 @@ impl Game {
         self.screen = Screen::Play;
         if let Some(news) = level_news(self.level) {
             self.popup(vec2(W / 2.0, 100.0), news, TUX_ORANGE);
+        }
+        if self.level >= 10 {
+            self.unlock("level10");
         }
     }
 
@@ -1156,6 +1240,7 @@ impl Game {
                     let pts = self.award(300);
                     self.popup(p - vec2(0.0, 50.0), format!("COMPILE FREEZE! +{pts}"), Color::new(0.5, 0.8, 1.0, 1.0));
                     self.play(|s| &s.freeze);
+                    self.unlock("haiku");
                 }
             }
         }
@@ -1187,6 +1272,12 @@ impl Game {
             };
             self.score += self.recycle_bonus;
             self.best = self.best.max(self.score);
+            if self.clean_count() == self.machines.len() {
+                self.unlock("uptime");
+            }
+            if self.slashdotted {
+                self.unlock("slashdot");
+            }
             self.tip = (self.tip + 1) % TRIVIA.len();
             self.drag = Drag::None;
             self.screen = Screen::LevelDone(0.0);
@@ -1473,6 +1564,10 @@ impl Game {
             r.t = RANT_READ;
             let p = vec2(r.rect.center().x, r.rect.y - 8.0);
             self.popup(p, "Marked as read", Color::new(0.8, 0.8, 0.8, 1.0));
+            self.rants_read += 1;
+            if self.rants_read >= 10 {
+                self.unlock("thread");
+            }
             return;
         }
         if let Some(i) = (0..self.hackers.len()).rev().find(|&i| !self.hackers[i].down() && self.hackers[i].hit(m)) {
@@ -1491,6 +1586,7 @@ impl Game {
                     let pts = self.award(500 * self.level);
                     self.popup(h.pos - vec2(0.0, 60.0), format!("Architect reverted! +{pts}"), OK_GREEN);
                     self.play(|s| &s.squash);
+                    self.unlock("merged");
                 }
                 self.hackers[i] = h;
                 return;
@@ -1572,6 +1668,7 @@ impl Game {
         self.popup(p - vec2(0.0, 62.0), format!("+{pts}"), TERM_GREEN);
         self.vacuumed_n = n;
         self.vacuum_t = VACUUM_TICKER;
+        self.unlock("vacuum");
         self.play_at(|s| &s.trumpet, TRUMPET_VOLUME);
     }
 
@@ -1579,7 +1676,14 @@ impl Game {
     /// so the same slogan doesn't come round twice in a row.
     fn pick_line(&mut self, kind: Kind) -> Option<&'static str> {
         let lines = say_lines(kind);
-        (!lines.is_empty()).then(|| self.pick_from(lines))
+        if lines.is_empty() {
+            return None;
+        }
+        // The holidays: one line in three is seasonal.
+        if crate::season::festive() && gen_range(0, 3) == 0 {
+            return Some(self.pick_from(SAY_HOLIDAY));
+        }
+        Some(self.pick_from(lines))
     }
 
     /// A line from `lines` that isn't among the last few said (slogans and
@@ -1687,6 +1791,9 @@ impl Game {
                             self.recycle_t = STREAK_TIME;
                             self.recycled += 1;
                             let pts = self.award(RECYCLE * self.level * self.recycle_streak);
+                            if self.recycle_streak >= STREAK_MAX {
+                                self.unlock("webscale");
+                            }
                             let text = match self.recycle_streak {
                                 1 => format!("> /dev/null  recycled +{pts}"),
                                 n => format!("> /dev/null  recycled x{n} +{pts}"),
@@ -1993,6 +2100,58 @@ mod tests {
         press(&mut g, p);
         assert!(g.hackers[0].down());
         assert!(g.popups.iter().any(|p| p.text.contains("Merged anyway")));
+        assert_eq!(g.scores.achievements, ["merged"]);
+        assert!(g.ach_new && g.ach_banner.is_some());
+    }
+
+    #[test]
+    fn the_screen_keyboard_types_and_saves_and_sharing_reports_back() {
+        let mut g = game();
+        g.entry = Some(String::new());
+        assert!(!g.on_ui(ui::Event::Focus(true)));
+        assert!(g.kb_focus);
+        assert!(!g.on_ui(ui::Event::Typed { text: "dmr <script>!".into(), enter: false }));
+        assert_eq!(g.entry.as_deref(), Some("dmr script"));
+        assert!(g.on_ui(ui::Event::Typed { text: "dennis".into(), enter: true }));
+        assert_eq!(g.entry.as_deref(), Some("dennis"));
+        // Not typing: a stray event changes nothing.
+        g.entry = None;
+        assert!(!g.on_ui(ui::Event::Typed { text: "x".into(), enter: true }));
+
+        g.score = 4200;
+        g.level = 3;
+        assert_eq!(g.share_text(), "Linux took my whole lab in xLinus: 4200 points on level 3. Your turn:");
+        g.world_rank = Some(1);
+        assert!(g.share_text().contains(", #2 on the world top ten."));
+        g.on_ui(ui::Event::Shared("copied".into()));
+        assert_eq!(g.share_note.map(|n| n.0), Some("Copied!"));
+    }
+
+    #[test]
+    fn achievements_come_once_and_the_banner_goes() {
+        let mut g = game();
+        g.unlock("uptime");
+        g.unlock("uptime");
+        g.unlock("no such thing");
+        assert_eq!(g.scores.achievements, ["uptime"]);
+        for _ in 0..200 {
+            g.tick_banner(0.02);
+        }
+        assert!(g.ach_banner.is_none());
+    }
+
+    #[test]
+    fn a_clean_level_is_99999_uptime() {
+        let mut g = game();
+        g.spawn_t = 1e9;
+        g.spawned = g.wave_total;
+        g.haiku_due = false;
+        g.hackers.clear();
+        for _ in 0..200 {
+            g.update_play(0.02, vec2(0.0, 0.0), false, false);
+        }
+        assert!(matches!(g.screen, Screen::LevelDone(_)));
+        assert!(g.scores.achievements.iter().any(|a| a == "uptime"));
     }
 
     #[test]
@@ -2530,7 +2689,7 @@ mod tests {
         for kind in [Kind::Sprinter, Kind::Rusher, Kind::Hopper, Kind::Architect] {
             assert!(!say_lines(kind).is_empty(), "{kind:?} has something to say");
         }
-        for l in [SAY_SPRINTER, SAY_RUSHER, SAY_HOPPER, SAY_ARCHITECT, LAST_WORDS].concat() {
+        for l in [SAY_SPRINTER, SAY_RUSHER, SAY_HOPPER, SAY_ARCHITECT, SAY_HOLIDAY, LAST_WORDS].concat() {
             assert!(l.len() <= 30, "too long for a bubble: {l}");
         }
     }

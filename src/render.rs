@@ -9,9 +9,10 @@ use crate::game::{
     OsKind, PIZZA_BOX, PIZZA_FLOOR, PIZZA_SLICES, PURGE, PURGE_COOLDOWN, RANT_HEAD, RANT_LINES, Stall,
     TERM_GREEN, TRAY_Y, TRIVIA, W,
 };
+use crate::achievements;
 use crate::scores;
 use crate::sprites::{
-    DAEMON, ELEPHANT_H, ELEPHANT_W, FLOPPY, HACKER_H, HACKER_W, ISO, LAPTOP, LEAF, REEL, ENVELOPE, SUN, TUX, TUX_ORANGE, WORM, media_pal,
+    DAEMON, ELEPHANT_H, ELEPHANT_W, FLOPPY, HACKER_H, HACKER_W, ISO, LAPTOP, LEAF, REEL, ENVELOPE, SUN, TUX, TUX_ORANGE, WORM, media_pal, SANTA_HAT, hat_pal,
     TUX_WINK, Point, snap, draw_big_tux, draw_elephant, draw_hand, draw_pixels, draw_sprite, sprite_c, winking,
 };
 
@@ -250,6 +251,9 @@ fn draw_hacker(h: &Hacker, t: f32) {
     }
 
     draw_pixels(&grid, 0..21, x, y, px, h.face_left, 1.0, &look);
+    if crate::season::festive() {
+        draw_sprite(&SANTA_HAT, x, y - 3.0 * px, px, h.face_left, &hat_pal);
+    }
 
     // What he holds, at the front hand.
     let hand = if h.face_left { vec2(x - 6.0, y + 14.0 * px) } else { vec2(x + w - 12.0, y + 14.0 * px) };
@@ -667,12 +671,13 @@ const DEDICATION: [&str; 5] = [
     "You built the thing this game pretends to fight.",
 ];
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Clone, Copy)]
 enum MenuPage {
     Dedication,
     Rules,
     TopTen,
     WorldTen,
+    Achievements,
 }
 
 /// The dedication comes first and stays long enough to read, then the rules,
@@ -681,21 +686,40 @@ enum MenuPage {
 fn menu_page(menu_t: f32, online: bool) -> MenuPage {
     const DEDICATION_S: f32 = 14.0;
     const PAGE_S: f32 = 8.0;
-    let pages = if online { 3.0 } else { 2.0 };
-    let c = menu_t % (DEDICATION_S + pages * PAGE_S);
-    if c < DEDICATION_S {
-        MenuPage::Dedication
-    } else if c < DEDICATION_S + PAGE_S {
-        MenuPage::Rules
-    } else if c < DEDICATION_S + 2.0 * PAGE_S {
-        MenuPage::TopTen
+    let pages: &[MenuPage] = if online {
+        &[MenuPage::Rules, MenuPage::TopTen, MenuPage::WorldTen, MenuPage::Achievements]
     } else {
-        MenuPage::WorldTen
+        &[MenuPage::Rules, MenuPage::TopTen, MenuPage::Achievements]
+    };
+    let c = menu_t % (DEDICATION_S + pages.len() as f32 * PAGE_S);
+    if c < DEDICATION_S {
+        return MenuPage::Dedication;
     }
+    pages[(((c - DEDICATION_S) / PAGE_S) as usize).min(pages.len() - 1)]
 }
 
 /// Tap here (or press Tab) while typing a handle: world board or lab only.
 pub(crate) const PUBLIC_TOGGLE: Rect = Rect { x: W / 2.0 - 300.0, y: 494.0, w: 600.0, h: 26.0 };
+/// The board while a handle is typed: on a phone, tap it for the keyboard.
+pub(crate) const BOARD_AREA: Rect = Rect { x: W / 2.0 - 200.0, y: 224.0, w: 400.0, h: 258.0 };
+/// "Share score", after a game.
+pub(crate) const SHARE_BUTTON: Rect = Rect { x: W / 2.0 + 150.0, y: 193.0, w: 128.0, h: 24.0 };
+/// The menu's link line: the avatar maker, then the privacy page.
+const LINK_LINE: (&str, &str, &str) = ("Make your own penguinista: penguinistas.slonik.vip", "  ·  ", "Privacy");
+const LINK_Y: f32 = 556.0;
+
+/// Where the menu's two links sit, for clicks and taps.
+pub(crate) fn menu_links() -> [(Rect, &'static str); 2] {
+    let (a, sep, b) = LINK_LINE;
+    let w = |s: &str| measure_text(s, None, 16, 1.0).width;
+    let x0 = W / 2.0 - (w(a) + w(sep) + w(b)) / 2.0;
+    let (top, h) = (LINK_Y - 16.0, 22.0);
+    [
+        (Rect::new(x0 - 4.0, top, w(a) + 8.0, h), "https://penguinistas.slonik.vip"),
+        (Rect::new(x0 + w(a) + w(sep) - 4.0, top, w(b) + 8.0, h), "privacy.html"),
+    ]
+}
+
 /// Tap here (or press Tab) after a game: show the other board.
 pub(crate) const BOARD_TOGGLE: Rect = Rect { x: W / 2.0 - 250.0, y: 220.0, w: 500.0, h: 26.0 };
 
@@ -711,6 +735,17 @@ const PARADE_MEDIA: [Media; 4] = [Media::Iso, Media::Floppy, Media::Reel, Media:
 
 pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
     draw_rectangle(0.0, 0.0, W, H, BG);
+    if crate::season::festive() {
+        // Snow, drifting: each flake has its own speed and sway.
+        for i in 0..70 {
+            let f = i as f32;
+            let speed = 18.0 + (i % 7) as f32 * 7.0;
+            let x = (f * 137.5 + (t * 0.6 + f).sin() * 14.0).rem_euclid(W);
+            let y = (f * 53.0 + t * speed).rem_euclid(H);
+            let sz = if i % 5 == 0 { 3.0 } else { 2.0 };
+            draw_rectangle(snap(x), snap(y), sz, sz, Color::new(0.9, 0.93, 1.0, 0.55));
+        }
+    }
     // The parade marches round a loop a little wider than the screen, with
     // equal gaps between figures; the elephant (wider) joins at the back.
     let cycle = W + 120.0;
@@ -776,6 +811,19 @@ pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
             let c = if i == 0 { WHITE } else { Color::new(0.75, 0.77, 0.8, 1.0) };
             text_c(l, W / 2.0, 352.0 + i as f32 * 23.0, 18, c);
         }
+    } else if page == MenuPage::Achievements {
+        let have = |id: &str| g.scores.achievements.iter().any(|a| a == id);
+        let n = achievements::ALL.iter().filter(|a| have(a.id)).count();
+        text_c(&format!("Achievements  {n}/{}", achievements::ALL.len()), W / 2.0, 318.0, 20, TUX_ORANGE);
+        // Two columns of four, clear of "Click to start" below.
+        for (i, a) in achievements::ALL.iter().enumerate() {
+            let (col, row) = (i / 4, i % 4);
+            let x = W / 2.0 - 370.0 + col as f32 * 380.0;
+            let y = 342.0 + row as f32 * 30.0;
+            let (mark, c) = if have(a.id) { ("[x]", TUX_ORANGE) } else { ("[ ]", Color::new(0.55, 0.57, 0.62, 1.0)) };
+            draw_text(&format!("{mark} {}", a.title), x, y, 18.0, c);
+            draw_text(a.how, x + 33.0, y + 14.0, 14.0, Color::new(0.6, 0.62, 0.66, 1.0));
+        }
     } else {
         let (title, board) = match (&page, &g.world) {
             (MenuPage::WorldTen, Some(w)) => ("World top ten", w),
@@ -797,7 +845,8 @@ pub(crate) fn draw_menu(g: &Game, t: f32, menu_t: f32) {
     }
     let a = 0.6 + 0.4 * (t * 4.0).sin();
     text_c("Click to start", W / 2.0, 485.0, 32, Color::new(1.0, 0.85, 0.3, a));
-    text_c("Make your own penguinista: penguinistas.slonik.vip", W / 2.0, 556.0, 16, Color::new(0.85, 0.6, 0.2, 0.9));
+    let (a, sep, b) = LINK_LINE;
+    text_c(&format!("{a}{sep}{b}"), W / 2.0, LINK_Y, 16, Color::new(0.85, 0.6, 0.2, 0.9));
     if g.best > 0 {
         text_c(&format!("Best score {}", g.best), W / 2.0, 520.0, 20, GRAY);
     }
@@ -895,7 +944,11 @@ pub(crate) fn draw_game_over(g: &Game, t: f32) {
             let caret = if (t * 3.0) as i32 % 2 == 0 { "_" } else { " " };
             rows.insert(at, (format!("{name}{caret}"), g.score, g.level));
             rows.truncate(scores::SLOTS);
-            let title = if world { "World top ten! Type your handle and press Enter." } else { "Top ten! Type your handle and press Enter." };
+            let title = match (world, g.touch) {
+                (_, true) => "Top ten! Tap the board to type, anywhere else to save.",
+                (true, false) => "World top ten! Type your handle and press Enter.",
+                (false, false) => "Top ten! Type your handle and press Enter.",
+            };
             text_c(title, W / 2.0, 236.0, 20, gold);
             draw_score_table(&rows, Some(at), 256.0, t);
         } else {
@@ -922,6 +975,13 @@ pub(crate) fn draw_game_over(g: &Game, t: f32) {
         };
         text_c(title, W / 2.0, 236.0, 20, GRAY);
         draw_score_table(&rows, mark, 256.0, t);
+        if t > 0.5 {
+            let r = SHARE_BUTTON;
+            draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.12, 0.12, 0.15, 0.95));
+            draw_rectangle_lines(r.x, r.y, r.w, r.h, 2.0, TUX_ORANGE);
+            let label = g.share_note.map_or("Share score", |(note, _)| note);
+            text_c(label, r.x + r.w / 2.0, r.y + 17.0, 18, Color::new(1.0, 0.85, 0.3, 1.0));
+        }
         if g.world_wait {
             text_c("Sending your score to the world top ten...", W / 2.0, 484.0, 18, hint);
         } else if let Some(note) = g.world_note {
@@ -938,6 +998,18 @@ pub(crate) fn draw_game_over(g: &Game, t: f32) {
 }
 
 /// Rank, handle, level and score, one row each; `mark` is highlighted.
+/// The banner for an achievement just earned, under the HUD, for a few seconds.
+pub(crate) fn draw_achievement_banner(g: &Game) {
+    let Some((title, t)) = g.ach_banner else { return };
+    let a = if t < 0.3 { t / 0.3 } else if t > 3.2 { ((3.6 - t) / 0.4).max(0.0) } else { 1.0 };
+    let text = format!("Achievement: {title}");
+    let w = measure_text(&text, None, 22, 1.0).width + 40.0;
+    let (x, y) = (snap(W / 2.0 - w / 2.0), 74.0);
+    draw_rectangle(x, y, w, 34.0, Color::new(0.08, 0.08, 0.1, 0.92 * a));
+    draw_rectangle_lines(x, y, w, 34.0, 2.0, Color::new(1.0, 0.68, 0.1, a));
+    text_c(&text, W / 2.0, y + 24.0, 22, Color::new(1.0, 0.85, 0.3, a));
+}
+
 fn draw_score_table(rows: &[(String, u32, u32)], mark: Option<usize>, y0: f32, t: f32) {
     let (x0, w, step) = (W / 2.0 - 190.0, 380.0, 22.0);
     for (i, (name, score, level)) in rows.iter().enumerate() {
@@ -967,9 +1039,11 @@ mod tests {
         assert_eq!(menu_page(13.9, false), MenuPage::Dedication);
         assert_eq!(menu_page(14.1, false), MenuPage::Rules);
         assert_eq!(menu_page(22.1, false), MenuPage::TopTen);
-        assert_eq!(menu_page(30.1, false), MenuPage::Dedication);
+        assert_eq!(menu_page(30.1, false), MenuPage::Achievements);
+        assert_eq!(menu_page(38.1, false), MenuPage::Dedication);
         // Online, the world top ten follows the lab's.
         assert_eq!(menu_page(30.1, true), MenuPage::WorldTen);
-        assert_eq!(menu_page(38.1, true), MenuPage::Dedication);
+        assert_eq!(menu_page(38.1, true), MenuPage::Achievements);
+        assert_eq!(menu_page(46.1, true), MenuPage::Dedication);
     }
 }

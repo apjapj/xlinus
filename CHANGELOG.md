@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.20.0 (2026-12-30)
+
+Phones, sharing, the holidays and achievements.
+
+- Phones and tablets: tap the board on the game over screen to bring up the
+  keyboard and type a handle; Done (or a tap anywhere else) saves it. The page
+  keeps a hidden text field for this (`web/xlinus-ui.js`, `src/ui.rs`): browsers
+  open the keyboard only inside a real tap, so the game tells the page where its
+  tap zones are.
+- Share score, after a game: the phone's share menu, or elsewhere a line copied
+  to the clipboard ("Linux took my whole lab in xLinus: ... Your turn:" and the
+  address).
+- A privacy note (`privacy.html`): what stays in the browser, what the world top
+  ten keeps, removal. Linked from the menu's footer (with the avatar maker, both
+  now clickable) and from the page's links.
+- The holidays, 18 December to 6 January: Santa hats on the penguinistas, snow on
+  the menu, and a seasonal line now and then ("Jingle bells, bash shells!").
+- Achievements, eight of them, from "99.999% uptime" (a level with no machine
+  lost) to "Merged anyway" (the Architect reverted) and "VACUUM FULL". A banner
+  and a chime when one is earned; a menu page lists them. They are kept with the
+  lab's top ten.
+
 ## 0.19.0 (2026-12-30)
 
 A world top ten on xlinus.slonik.vip.

@@ -11,3 +11,7 @@ html, body, canvas { margin: 0; padding: 0; width: 100%; height: 100%; overflow:
 #links a:hover, #links a:focus-visible { opacity: 1; text-decoration: underline; }
 /* Hidden where it would sit on the game's own footer line. */
 @media (max-width: 700px), (max-height: 640px) { #links { display: none; } }
+/* The phone keyboard's text field (xlinus-ui.js): there, focusable, unseen.
+   16px keeps iOS from zooming in when it gets the focus. */
+#kbform { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; z-index: -1; }
+#kb { font-size: 16px; width: 1px; height: 1px; border: 0; padding: 0; opacity: 0; }

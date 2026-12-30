@@ -85,6 +85,7 @@ could. Any key skips ahead, Esc goes straight to the game.
 | Drag the Purge bucket onto a machine | Re-images it (short cooldown) |
 | Drag the pizza onto the floor (level 3+) | Nearby penguinistas stop to eat |
 | Drag the EULA onto the floor (level 3+) | Penguinistas who walk into it stop and rant |
+| Tap the board (phones, game over) | Type your handle on the screen keyboard |
 | P or Esc | Pause |
 | F | Fullscreen |
 | B | PC speaker bell (sound effects) on/off |
@@ -135,6 +136,21 @@ Scores are stored in `~/.local/share/xlinus/scores.txt` on Linux (or
 `$XDG_DATA_HOME`), `~/Library/Application Support/xlinus/` on macOS,
 `%APPDATA%\xlinus\` on Windows, and in the browser's local storage on the web.
 
+### Achievements
+
+Eight of them, kept with the lab's top ten and listed on the menu:
+
+| Achievement | How |
+| --- | --- |
+| 99.999% uptime | Finish a level without losing a machine |
+| Merged anyway | Revert the "Just for Fun" Architect |
+| Read the whole thread | Mark 10 LKML mails read in one game |
+| /dev/null is web scale | Recycle 5 ISOs in a quick run |
+| VACUUM FULL | Let the elephant clean the floor |
+| BeOS lives | Keep the Haiku box clean until it compiles |
+| Survived the /. effect | Finish a slashdotted level |
+| Senior sysadmin | Reach level 10 |
+
 ### World top ten
 
 On <https://xlinus.slonik.vip> there is also a world top ten. The menu shows it
@@ -146,9 +162,16 @@ Handles there go through a word filter, and rude ones show as `#####`; the
 maintainer can hash out, rename or remove any entry. Each score is stored with
 its handle, level and time, plus a daily-changing hash of the sender's address
 for rate limits; no address, cookie or account is kept. To have an entry
-removed, open an issue. The server is in [`server/`](server/README.md); without
+removed, open an issue. The [privacy note](web/privacy.html) has the details.
+After a game, Share score opens the phone's share menu or copies a line with
+your score. The server is in [`server/`](server/README.md); without
 it (a desktop build, a local copy, another site) the game keeps only the lab's
 board.
+
+### The holidays
+
+From 18 December to 6 January the penguinistas wear Santa hats, snow falls on
+the menu, and they now and then say something seasonal.
 
 ## Build and run
 

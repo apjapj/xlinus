@@ -17,6 +17,8 @@ pub struct Table {
     pub entries: Vec<Entry>,
     /// The handle typed last time, offered again.
     pub last_name: String,
+    /// Achievements earned, by id (achievements.rs).
+    pub achievements: Vec<String>,
 }
 
 impl Table {
@@ -30,6 +32,7 @@ impl Table {
                 .map(|(i, n)| Entry { name: n.to_string(), score: 10_000 - i as u32 * 1_000, level: 10 - i as u32 })
                 .collect(),
             last_name: String::new(),
+            achievements: vec![],
         }
     }
 
@@ -38,11 +41,16 @@ impl Table {
         if lines.next()? != "xlinus-scores 1" {
             return None;
         }
-        let mut t = Table { entries: vec![], last_name: String::new() };
+        let mut t = Table { entries: vec![], last_name: String::new(), achievements: vec![] };
         for l in lines {
             let f: Vec<&str> = l.split('\t').collect();
             match f.as_slice() {
                 ["last", n] => t.last_name = clean_name(n),
+                ["ach", id] => {
+                    if !t.achievements.iter().any(|a| a == id) {
+                        t.achievements.push(id.to_string());
+                    }
+                }
                 [n, s, lv] => t.entries.push(Entry { name: display_name(n), score: s.parse().ok()?, level: lv.parse().ok()? }),
                 _ => {}
             }
@@ -54,6 +62,9 @@ impl Table {
 
     pub fn to_text(&self) -> String {
         let mut s = format!("xlinus-scores 1\nlast\t{}\n", self.last_name);
+        for a in &self.achievements {
+            s += &format!("ach\t{a}\n");
+        }
         for e in &self.entries {
             s += &format!("{}\t{}\t{}\n", e.name, e.score, e.level);
         }
@@ -203,7 +214,10 @@ mod tests {
     fn text_round_trip() {
         let mut t = Table::default_table();
         t.insert("beastie", 12_345, 11);
+        t.achievements = vec!["uptime".into(), "merged".into()];
         assert_eq!(Table::parse(&t.to_text()), Some(t));
+        // Older versions' files have no achievements; newer lines older ones skip.
+        assert!(Table::parse("xlinus-scores 1\nlast\tken\n").unwrap().achievements.is_empty());
         assert_eq!(Table::parse("garbage"), None);
     }
 }

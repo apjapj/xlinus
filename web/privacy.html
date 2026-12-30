@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xLinus: privacy</title>
+<link rel="stylesheet" href="privacy.css">
+</head>
+<body>
+<main>
+<h1>xLinus: privacy</h1>
+<p class="when">Last updated 30 December 2026</p>
+
+<h2>In your browser</h2>
+<p>The game runs in your browser. The lab's top ten, the handle you typed last
+and your achievements are kept in your browser's local storage. They are not
+sent anywhere, and clearing your browser's site data removes them.</p>
+
+<h2>The world top ten</h2>
+<p>When a score is good enough for the world top ten and you leave it set to go
+there, the game sends the server:</p>
+<ul>
+<li>the handle you typed (letters, digits, <code>. _ -</code> and space, at most 12),</li>
+<li>the score and the level,</li>
+<li>a token that shows the score came from a game that started on this site.</li>
+</ul>
+<p>The server stores the handle, score, level and time, plus a <em>sender tag</em>:
+a hash of your IP address, the date and a secret key, so the same address
+gives a different tag each day and the tag can't be turned back into the
+address. The tag is used only to limit how many scores one sender can post and to spot a flood. Your
+IP address itself is not stored. There are no cookies, no accounts and no
+analytics or tracking in the game.</p>
+<p>Handles go through a word filter, and rude ones are shown as <code>#####</code>.
+The maintainer can hash out, rename or remove any entry. Pick "lab only" (Tab,
+or tap the line under the board) and nothing is sent.</p>
+
+<h2>Sharing a score</h2>
+<p>"Share score" copies a line of text with the game's address to your clipboard,
+or opens your phone's share menu. It sends nothing to the game's server.</p>
+
+<h2>Hosting</h2>
+<p>The site is served through Cloudflare, which handles visitors' IP addresses to
+deliver the pages, under <a href="https://www.cloudflare.com/privacypolicy/">its
+own privacy policy</a>. Like any web server, ours may keep ordinary request logs
+for troubleshooting; they are not used to follow anyone.</p>
+
+<h2>Removal and questions</h2>
+<p>To have an entry removed from the world top ten, or for any question, open an
+issue at <a href="https://github.com/apjapj/xlinus/issues">github.com/apjapj/xlinus</a>
+or write to <a href="mailto:maintainer@slonik.vip">maintainer@slonik.vip</a>.
+xLinus is made by Piotr Adamiak; the source, including the score server, is on
+GitHub under the GPL.</p>
+
+<p class="back"><a href="./">&larr; Back to the game</a></p>
+</main>
+</body>
+</html>
