@@ -1,0 +1,7 @@
+# Docker builds (the Gravirun site images) need only the built sites and
+# their nginx configs; keep target/ and the rest out of the context.
+*
+!deploy/game.conf
+!deploy/avatars.conf
+!dist/web
+!dist/avatars

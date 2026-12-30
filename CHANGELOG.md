@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.18.5 (2026-12-30)
+
+- The README shows the game: a level in play, the menu parade, the BBS
+  loading screen, the final screen, and three avatars (one still, two
+  animated). The pictures live in `docs/images/`, captured from the game and
+  the avatar maker.
+- New slogan: "Penguinistas unite!", in play and in the avatar maker's
+  "Deal a line".
+- Site hosting: `deploy/game.conf` and `deploy/avatars.conf` replace
+  `deploy/nginx.conf`, one nginx config per site with a `/health` endpoint,
+  ready for one small container each (`.dockerignore` keeps the build
+  context to the built sites). Both tested as read-only, unprivileged
+  containers.
+- The web page's corner links hide in windows under 640 pixels tall, where
+  they would sit on the game's footer line.
+
 ## 0.18.4 (2026-12-30)
 
 - Relicensed from GPL-2.0-only to GPL-2.0-or-later. The native builds include

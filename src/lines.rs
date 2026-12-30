@@ -14,6 +14,7 @@ pub(crate) const SAY_SPRINTER: &[&str] = &[
     "Compile your own kernel!",
     "No licence fees!",
     "Penguins rule!",
+    "Penguinistas unite!",
     "PostgreSQL runs best on Linux!",
     "Ever tried Linux?",
     "Install party tonight!",

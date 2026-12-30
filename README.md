@@ -21,6 +21,16 @@ runs fine on Linux. You may end up trying it yourself.)
 Play it in your browser at <https://xlinus.slonik.vip>, and make your own
 penguinista at <https://penguinistas.slonik.vip>.
 
+<p align="center">
+  <img src="docs/images/play.png" width="720" alt="Level 1: penguinistas walk the lab carrying Linux ISOs; two machines already show Tux, one penguinista says 'Bash beats csh!', and a banner counts 5 penguinistas left.">
+</p>
+
+<p align="center">
+  <img src="docs/images/menu.png" width="32%" alt="The menu: a parade of six penguinistas carrying an ISO, a floppy and a tape reel, the 1994 intro and the dedication to Linus Torvalds.">
+  <img src="docs/images/bbs.png" width="32%" alt="The loading screen: the xLINUS BBS in ANSI colours, 'The Mini-Linus Defence Network, est. 1994'.">
+  <img src="docs/images/final.png" width="32%" alt="Game over: a big Tux, 'Congratulations! The whole lab runs Linux now.' and the top ten sysadmins.">
+</p>
+
 ## The enemy
 
 No corporate drones here: every mini-Linus is a T-shirt, hoodie or flannel
@@ -35,7 +45,7 @@ Architect insists it's just a hobby. Squash one and you may hear last words
 
 | Penguinista | Looks like | What he does |
 | --- | --- | --- |
-| **Floppy/USB Sprinter** | Glowing Penguin ISO | Heads for the nearest clean machine, swaps the OS and walks off with the original disk. Squash him and he drops what he carries. A stray ISO left on the floor gets picked up by the next clone. If every clean box already has a hacker on it, he hangs around until one frees up. |
+| **Floppy/USB Sprinter** | Glowing Penguin ISO | Heads for the nearest clean machine, swaps the OS and walks off with the original disk. Squash him and he drops what he carries. A stray ISO left on the floor gets picked up by the next clone. If every clean box already has a penguinista on it, he hangs around until one frees up. |
 | **`git push --force` Rusher** | Laptop, speed lines | Twice as fast. Overwrites the partition table on contact and leaves a flickering **KERNEL TAINTED** badge. Goes for Solaris first. |
 | **Mailing List Distractor** | LKML scroll | Shouts at nearby clones (speed buff) and drops walls of flame-thread text. A click on a wall only marks it read, so whatever is under it is safe from that click. |
 | **"Just for Fun" Architect** | Big, pushing a rack of 386s | Shows up on levels 4, 6, 8... Spawns Sprinters. Needs three rapid clicks: `Are you sure?`, `Breaking userspace!`, `Merged anyway`. |
@@ -160,8 +170,9 @@ python3 -m http.server -d dist/web 8000
 ```
 
 Then open <http://localhost:8000>. `dist/web` holds only static files, so any
-web server can host it. `deploy/nginx.conf` serves both sites (the game and the
-avatar maker) with a strict Content-Security-Policy and the other headers.
+web server can host it. `deploy/game.conf` and `deploy/avatars.conf` are the
+nginx configs for the two sites (the game and the avatar maker): a strict
+Content-Security-Policy, the other security headers, and `/health`.
 
 `THIRD-PARTY-LICENSES.txt` lists the crates the game is built from, with their
 licences; regenerate it with `scripts/third-party-licenses.py` after changing
@@ -170,6 +181,12 @@ dependencies.
 ## Avatar maker
 
 Make your own penguinista at <https://penguinistas.slonik.vip>.
+
+<p align="center">
+  <img src="docs/images/penguinista-unite.png" width="200" alt="A bearded penguinista in glasses and a blue penguin hoodie says 'Penguinistas unite!'">
+  <img src="docs/images/penguinista-dance.gif" width="200" alt="An orange-haired penguinista in shorts dances left and right, saying 'World domination!'">
+  <img src="docs/images/penguinista-rage.gif" width="200" alt="A long-haired penguinista in flannel, red-faced and pumping his fists, shouts '300 pages of NOPE'.">
+</p>
 
 `avatars/` is a web page that makes pixel avatars of penguinistas for social
 media: post pictures, banners, team pages. Pick the hair, glasses, beard, skin,
