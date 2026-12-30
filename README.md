@@ -163,8 +163,8 @@ maintainer can hash out, rename or remove any entry. Each score is stored with
 its handle, level and time, plus a daily-changing hash of the sender's address
 for rate limits; no address, cookie or account is kept. To have an entry
 removed, open an issue. The [privacy note](web/privacy.html) has the details.
-After a game, Share score opens the phone's share menu or copies a line with
-your score. The server is in [`server/`](server/README.md); without
+After a game, Share score opens the phone's share menu, with a picture of your
+final screen, or copies a line with your score. The server is in [`server/`](server/README.md); without
 it (a desktop build, a local copy, another site) the game keeps only the lab's
 board.
 
@@ -216,6 +216,14 @@ web server can host it. `deploy/game.conf` and `deploy/avatars.conf` are the
 nginx configs for the two sites (the game and the avatar maker): a strict
 Content-Security-Policy, the other security headers, and `/health`. The game's
 config also forwards `/api/` to the world top ten server, if there is one.
+
+On a phone, the browser's "Add to Home screen" (or "Install app") puts xLinus
+next to your other apps; it then opens full screen, without the address bar.
+
+The icons and the link-preview pictures both sites show when shared
+(`web/icons/`, `web/og.png`, `avatars/web/og.png`) are made from the game's own
+sprite and screenshots by `scripts/make-web-images.py`; run it again after
+changing them.
 
 `THIRD-PARTY-LICENSES.txt` lists the crates the game is built from, with their
 licences; regenerate it with `scripts/third-party-licenses.py` after changing

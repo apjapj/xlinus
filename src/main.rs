@@ -68,6 +68,7 @@ async fn main() {
     g.screen = Screen::Boot;
     g.scores = scores::Table::load();
     g.touch = ui::touch();
+    let pictures = ui::shares_pictures();
     // The world top ten, on the web where a score server answers.
     net::send("top");
     let top = g.scores.entries.first().map(|e| format!("{}, {} points (level {})", e.name, e.score, e.level));
@@ -283,8 +284,24 @@ async fn main() {
                 draw_level_done(&g, lt);
             }
             Screen::GameOver(gt) => {
+                g.snap_now = pictures && g.snap_ready();
                 draw_world(&g, t);
                 draw_game_over(&g, gt);
+                if g.snap_now {
+                    // The playfield, in device pixels, for the share menu.
+                    let shot = get_screen_data();
+                    let dpi = screen_dpi_scale();
+                    let cam = camera();
+                    let a = cam.world_to_screen(vec2(0.0, 0.0)) * dpi;
+                    let b = cam.world_to_screen(vec2(W, H)) * dpi;
+                    let rect = (a.x.max(0.0) as usize, a.y.max(0.0) as usize, (b.x - a.x) as usize, (b.y - a.y) as usize);
+                    let (w, h) = (shot.width as usize, shot.height as usize);
+                    let rgba = ui::crop_flipped(&shot.bytes, w, h, rect);
+                    let cw = rect.2.min(w.saturating_sub(rect.0)) as u32;
+                    ui::set_picture(&rgba, cw, (rgba.len() / 4) as u32 / cw.max(1));
+                    g.snap_now = false;
+                    g.snap_done = true;
+                }
             }
         }
         draw_achievement_banner(&g);

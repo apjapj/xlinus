@@ -975,7 +975,7 @@ pub(crate) fn draw_game_over(g: &Game, t: f32) {
         };
         text_c(title, W / 2.0, 236.0, 20, GRAY);
         draw_score_table(&rows, mark, 256.0, t);
-        if t > 0.5 {
+        if t > 0.5 && !g.snap_now {
             let r = SHARE_BUTTON;
             draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.12, 0.12, 0.15, 0.95));
             draw_rectangle_lines(r.x, r.y, r.w, r.h, 2.0, TUX_ORANGE);

@@ -8,7 +8,8 @@ cargo build --release --locked --target wasm32-unknown-unknown
 out=../dist/avatars
 rm -rf "$out"
 mkdir -p "$out"
-cp web/index.html web/style.css web/app.js "$out/"
+cp web/index.html web/style.css web/app.js web/og.png "$out/"
+cp ../web/icons/favicon-32.png ../web/icons/icon-180.png "$out/"
 {
   printf 'const AVATARS_WASM = "'
   base64 -w0 target/wasm32-unknown-unknown/release/xlinus_avatars.wasm

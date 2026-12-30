@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.21.0 (2026-12-30)
+
+Sharing looks better, and the game installs on a phone.
+
+- Link previews: both sites now carry Open Graph and Twitter card tags and a
+  1200×630 picture, so a shared link shows the game (or the avatar maker), not a
+  bare address. Both get a favicon too.
+- Share score on a phone now attaches a picture of the final screen (captured
+  once, without the Share button, cropped to the playfield), with the line and
+  the address as text.
+- Add to Home screen: a web app manifest and icons (the game-over Tux on its
+  disc, maskable), so xLinus installs from the browser and opens full screen.
+  `deploy/game.conf` allows the manifest in its CSP and serves it as
+  `application/manifest+json`.
+- `scripts/make-web-images.py` makes the icons and the preview pictures from
+  `src/sprites.rs` and `docs/images/`.
+
 ## 0.20.0 (2026-12-30)
 
 Phones, sharing, the holidays and achievements.

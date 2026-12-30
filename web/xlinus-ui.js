@@ -13,6 +13,12 @@ miniquad_add_plugin({
     const form = document.getElementById("kbform");
     const input = document.getElementById("kb");
     const touchy = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    // A picture of the final screen, ready before the tap: the share menu
+    // must open within the tap, with no time to make one then.
+    let shot = null;
+    const canSharePng = function (file) {
+      try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; }
+    };
 
     const reply = function (text) {
       inbox.push(new TextEncoder().encode(text));
@@ -36,7 +42,11 @@ miniquad_add_plugin({
       } else if (z.kind === "share") {
         const text = z.payload;
         if (isTouch && navigator.share) {
-          navigator.share({ text: text, url: pageUrl() }).then(
+          // With a picture, some apps drop a separate url: keep it in the text.
+          const data = shot && canSharePng(shot)
+            ? { files: [shot], text: text + " " + pageUrl() }
+            : { text: text, url: pageUrl() };
+          navigator.share(data).then(
             function () { reply("shared\tshared"); },
             function (e) { if (!e || e.name !== "AbortError") reply("shared\tfailed"); }
           );
@@ -78,6 +88,7 @@ miniquad_add_plugin({
         const f = line.split(" ");
         return { x: +f[0], y: +f[1], w: +f[2], h: +f[3], kind: f[4], payload: f.slice(5).join(" ") };
       });
+      if (!zones.some(function (z) { return z.kind === "share"; })) shot = null;
       // Typing is over: put the keyboard away.
       if (!zones.some(function (z) { return z.kind === "kb"; }) && document.activeElement === input) input.blur();
     };
@@ -91,6 +102,28 @@ miniquad_add_plugin({
     };
     importObject.env.xl_ui_touch = function () {
       return touchy ? 1 : 0;
+    };
+    importObject.env.xl_ui_files = function () {
+      if (!touchy || typeof File === "undefined") return 0;
+      return canSharePng(new File([new Uint8Array(8)], "xlinus.png", { type: "image/png" })) ? 1 : 0;
+    };
+    importObject.env.xl_ui_picture = function (ptr, len, w, h) {
+      if (!w || !h || len !== w * h * 4) return;
+      const src = document.createElement("canvas");
+      src.width = w;
+      src.height = h;
+      src.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(wasm_memory.buffer.slice(ptr, ptr + len)), w, h), 0, 0);
+      // At most 1200 pixels wide: plenty for a chat or a post.
+      const scale = Math.min(1, 1200 / w);
+      const out = document.createElement("canvas");
+      out.width = Math.round(w * scale);
+      out.height = Math.round(h * scale);
+      const g = out.getContext("2d");
+      g.imageSmoothingEnabled = scale < 1;
+      g.drawImage(src, 0, 0, out.width, out.height);
+      out.toBlob(function (blob) {
+        if (blob) shot = new File([blob], "xlinus-score.png", { type: "image/png" });
+      }, "image/png");
     };
   },
 });

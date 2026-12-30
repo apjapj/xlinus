@@ -490,6 +490,10 @@ pub(crate) struct Game {
     pub(crate) touch: bool,
     /// The screen keyboard's text field has the focus.
     pub(crate) kb_focus: bool,
+    /// This frame is the one captured for sharing (the Share button hides).
+    pub(crate) snap_now: bool,
+    /// The final screen has been captured for this game.
+    pub(crate) snap_done: bool,
     /// What became of "Share score", and for how long it has shown.
     pub(crate) share_note: Option<(&'static str, f32)>,
     slashdot_due: bool,
@@ -624,6 +628,8 @@ impl Game {
             touch: false,
             kb_focus: false,
             share_note: None,
+            snap_now: false,
+            snap_done: false,
             slashdot_due: false,
             slashdot: 0.0,
             machines: vec![],
@@ -697,6 +703,15 @@ impl Game {
             if *t > 3.0 {
                 self.share_note = None;
             }
+        }
+    }
+
+    /// Whether to capture the final screen now, for sharing: once the handle
+    /// is in and the screen has settled (the world board answered, or gave up).
+    pub(crate) fn snap_ready(&self) -> bool {
+        match self.screen {
+            Screen::GameOver(gt) => !self.snap_done && self.entry.is_none() && gt > 0.8 && (!self.world_wait || gt > 4.0),
+            _ => false,
         }
     }
 
@@ -801,6 +816,7 @@ impl Game {
         self.world_wait = false;
         self.rants_read = 0;
         self.share_note = None;
+        self.snap_done = false;
         self.tip = gen_range(0, TRIVIA.len());
         self.start_level();
     }
