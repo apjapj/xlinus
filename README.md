@@ -26,7 +26,7 @@ penguinista at <https://penguinistas.slonik.vip>.
 </p>
 
 <p align="center">
-  <img src="docs/images/menu.png" width="32%" alt="The menu: a parade of six penguinistas carrying an ISO, a floppy and a tape reel, the 1994 intro and the dedication to Linus Torvalds.">
+  <img src="docs/images/menu.png" width="32%" alt="The menu: a parade of six penguinistas carrying laptops, disks and two airmail envelopes, the 1994 intro and the dedication to Linus Torvalds.">
   <img src="docs/images/bbs.png" width="32%" alt="The loading screen: the xLINUS BBS in ANSI colours, 'The Mini-Linus Defence Network, est. 1994'.">
   <img src="docs/images/final.png" width="32%" alt="Game over: a big Tux, 'Congratulations! The whole lab runs Linux now.' and the top ten sysadmins.">
 </p>
@@ -50,6 +50,10 @@ Architect insists it's just a hobby. Squash one and you may hear last words
 | **Mailing List Distractor** | Airmail envelope | From level 3; the first one of a game is announced. Shouts at nearby clones ("NAK!", a speed buff) and drops LKML flame-thread mails. A click on a mail only marks it read, so whatever is under it is safe from that click. |
 | **"Just for Fun" Architect** | Big, pushing a rack of 386s | Shows up on levels 4, 6, 8... Spawns Sprinters. Needs three rapid clicks: `Are you sure?`, `Breaking userspace!`, `Merged anyway`. |
 | **Distro Hopper** | Fan of CDs from his CD wallet | From level 5. Installs almost twice as fast, then moves straight on to the next box, three in a row. He drops your OS disk on the floor as he goes, so you can put it back. |
+
+<p align="center">
+  <img src="docs/images/distractor.png" width="720" alt="Level 3: three Mailing List Distractors carry airmail envelopes and shout 'Re: Re: Re:', 'Who wrote this?' and 'WRONG!', while LKML flame mails with red headers cover machines in the lab.">
+</p>
 
 ## Your lab
 

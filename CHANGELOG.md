@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.8 (2026-12-30)
+
+- README art: the menu shot shows the parade as it is now, with the
+  Distractor's airmail envelope instead of the old scroll, and the current
+  footer. A new shot under the enemy table shows Mailing List Distractors and
+  their LKML flame mails on level 3.
+
 ## 0.18.7 (2026-12-30)
 
 - Smooth motion in big windows and on fast displays. Figures were placed on
